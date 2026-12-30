@@ -25,4 +25,5 @@ jobs:
           python-version: "3.12"
 
       - name: Run dependency compliance
+        working-directory: Infinity_n8n
         run: bash scripts/dependency_compliance.sh
