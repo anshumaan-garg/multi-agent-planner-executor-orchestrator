@@ -26,6 +26,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install Dependencies
+        working-directory: Infinity_n8n
         run: python -m pip install -r requirements.txt
 
       - name: Run License Scanner
