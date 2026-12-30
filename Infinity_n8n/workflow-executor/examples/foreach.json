@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "id": "wf_foreach",
+  "name": "Foreach",
+  "description": "Runs the body once per item and collects the results.",
+  "nodes": [
+    {
+      "id": "seed",
+      "kind": "agent",
+      "agent": "set_value",
+      "inputs": {
+        "value": {
+          "value": [
+            { "name": "alpha" },
+            { "name": "beta" },
+            { "name": "gamma" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "loop",
+      "kind": "control",
+      "control": "foreach",
+      "label": "Each item",
+      "over": { "from": "seed", "path": "output.value" },
+      "collect_as": "names",
+      "max_concurrency": 3
+    },
+    {
+      "id": "shout",
+      "kind": "agent",
+      "agent": "python_code",
+      "parent": "loop",
+      "label": "Upper-case the name",
+      "config": { "code": "data.upper()" },
+      "inputs": { "data": { "from": "loop", "path": "item.name" } }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "seed", "target": "loop", "kind": "data" },
+    { "id": "e2", "source": "loop", "target": "shout", "kind": "data" }
+  ]
+}

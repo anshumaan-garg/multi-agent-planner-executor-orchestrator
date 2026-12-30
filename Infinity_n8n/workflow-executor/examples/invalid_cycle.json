@@ -1,0 +1,21 @@
+{
+  "version": "1.0",
+  "id": "wf_cycle",
+  "name": "Circular dependency",
+  "nodes": [
+    {
+      "id": "a",
+      "kind": "agent",
+      "agent": "json_transform",
+      "config": { "expression": "@" },
+      "inputs": { "data": { "from": "b", "path": "output.result" } }
+    },
+    {
+      "id": "b",
+      "kind": "agent",
+      "agent": "json_transform",
+      "config": { "expression": "@" },
+      "inputs": { "data": { "from": "a", "path": "output.result" } }
+    }
+  ]
+}

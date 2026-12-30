@@ -1,0 +1,393 @@
+{
+  "$defs": {
+    "RunState": {
+      "$defs": {
+        "LogLevel": {
+          "enum": [
+            "debug",
+            "info",
+            "warning",
+            "error"
+          ],
+          "title": "LogLevel",
+          "type": "string"
+        },
+        "LogLine": {
+          "additionalProperties": false,
+          "properties": {
+            "level": {
+              "$ref": "#/$defs/LogLevel",
+              "default": "info"
+            },
+            "message": {
+              "title": "Message",
+              "type": "string"
+            },
+            "ts": {
+              "title": "Ts",
+              "type": "number"
+            }
+          },
+          "required": [
+            "message"
+          ],
+          "title": "LogLine",
+          "type": "object"
+        },
+        "NodeState": {
+          "additionalProperties": false,
+          "properties": {
+            "agent": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "None for control nodes",
+              "title": "Agent"
+            },
+            "attempt": {
+              "default": 0,
+              "description": "0 on the first try, 1 after one retry",
+              "title": "Attempt",
+              "type": "integer"
+            },
+            "ended_at": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Ended At"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Error"
+            },
+            "iteration": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Which foreach item / while pass this state belongs to",
+              "title": "Iteration"
+            },
+            "logs": {
+              "items": {
+                "$ref": "#/$defs/LogLine"
+              },
+              "title": "Logs",
+              "type": "array"
+            },
+            "node_id": {
+              "title": "Node Id",
+              "type": "string"
+            },
+            "output": {
+              "anyOf": [
+                {},
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Output"
+            },
+            "progress": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Progress"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "resolved_inputs": {
+              "anyOf": [
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "What the bindings actually evaluated to -- the key debugging view",
+              "title": "Resolved Inputs"
+            },
+            "started_at": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Started At"
+            },
+            "status": {
+              "$ref": "#/$defs/NodeStatus",
+              "default": "pending"
+            }
+          },
+          "required": [
+            "node_id"
+          ],
+          "title": "NodeState",
+          "type": "object"
+        },
+        "NodeStatus": {
+          "enum": [
+            "pending",
+            "running",
+            "succeeded",
+            "failed",
+            "skipped",
+            "cancelled"
+          ],
+          "title": "NodeStatus",
+          "type": "string"
+        },
+        "Progress": {
+          "additionalProperties": false,
+          "description": "Optional counter an agent can report while it works.",
+          "properties": {
+            "done": {
+              "minimum": 0,
+              "title": "Done",
+              "type": "integer"
+            },
+            "total": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Total"
+            }
+          },
+          "required": [
+            "done"
+          ],
+          "title": "Progress",
+          "type": "object"
+        },
+        "RunStatus": {
+          "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled"
+          ],
+          "title": "RunStatus",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "ended_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ended At"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "nodes": {
+          "additionalProperties": {
+            "$ref": "#/$defs/NodeState"
+          },
+          "title": "Nodes",
+          "type": "object"
+        },
+        "revision": {
+          "default": 0,
+          "description": "Bumped on every mutation, so pollers can skip no-ops",
+          "title": "Revision",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Started At"
+        },
+        "status": {
+          "$ref": "#/$defs/RunStatus",
+          "default": "queued"
+        },
+        "workflow_id": {
+          "title": "Workflow Id",
+          "type": "string"
+        },
+        "workflow_name": {
+          "title": "Workflow Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "workflow_id",
+        "workflow_name"
+      ],
+      "title": "RunState",
+      "type": "object"
+    },
+    "WebhookPayload": {
+      "$defs": {
+        "NodeStatus": {
+          "enum": [
+            "pending",
+            "running",
+            "succeeded",
+            "failed",
+            "skipped",
+            "cancelled"
+          ],
+          "title": "NodeStatus",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Fired outward on node completion when RUN_WEBHOOK_URL is configured.\n\nCarries a summary rather than the full output: a node can return megabytes,\nand this is a notification, not a data channel. Anything that wants the real\noutput can fetch the run.",
+      "properties": {
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agent"
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Ms"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "node_id": {
+          "title": "Node Id",
+          "type": "string"
+        },
+        "output_summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Truncated preview of the output",
+          "title": "Output Summary"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/NodeStatus"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        },
+        "workflow_id": {
+          "title": "Workflow Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "workflow_id",
+        "node_id",
+        "status"
+      ],
+      "title": "WebhookPayload",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RunContracts"
+}

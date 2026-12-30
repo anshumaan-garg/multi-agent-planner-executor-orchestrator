@@ -1,0 +1,34 @@
+{
+  "version": "1.0",
+  "id": "wf_while",
+  "name": "While",
+  "description": "Loops until the iteration cap stops it, proving the cap works.",
+  "nodes": [
+    {
+      "id": "seed",
+      "kind": "agent",
+      "agent": "set_value",
+      "inputs": { "value": { "value": true } }
+    },
+    {
+      "id": "loop",
+      "kind": "control",
+      "control": "while",
+      "label": "Keep going",
+      "inputs": { "keep_going": { "from": "seed", "path": "output.value" } },
+      "cond": "keep_going",
+      "max_iterations": 3
+    },
+    {
+      "id": "tick",
+      "kind": "agent",
+      "agent": "set_value",
+      "parent": "loop",
+      "inputs": { "value": { "value": "tick" } }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "seed", "target": "loop", "kind": "data" },
+    { "id": "e2", "source": "loop", "target": "tick", "kind": "loop" }
+  ]
+}

@@ -1,0 +1,89 @@
+# Infinity_n8n: Python packages for Python 3.14.10 (Windows, 64-bit)
+#
+# One environment for all three parts: shared, workflow-executor and
+# workflow-planner. Made on 13 Dec 2026 from the working .venv. With these exact
+# versions, all 477 tests pass on Python 3.14.10 (shared 165, workflow-executor
+# 216, workflow-planner 96).
+#
+# Install, from this folder (Infinity_n8n), with internet once:
+#   Windows:  py -3.14 -m venv .venv
+#             .venv\Scripts\python.exe -m pip install -r requirements.txt
+#   Mac:      python3 -m venv .venv
+#             .venv/bin/python -m pip install -r requirements.txt
+#
+# Mac (Apple Silicon) with Python 3.12, 3.13 or 3.14: checked against PyPI on
+# 13 Dec 2026 (every pin has a ready-made Mac file), but not run there. On a Mac
+# uvicorn[standard] also pulls in uvloop, which pip picks by itself.
+#
+# The three pyproject.toml files keep their looser ">=" ranges. This file pins
+# one tested set.
+
+# ---- The three parts themselves, as editable installs ----
+# pip reads these paths from the folder you run it in, so run it from Infinity_n8n.
+-e ./shared
+-e ./workflow-executor
+-e ./workflow-planner
+
+# ---- What the three parts ask for (their pyproject.toml files) ----
+pydantic==2.13.5            # all three
+httpx==0.28.1               # all three
+pydantic-settings==2.15.0   # workflow-executor, workflow-planner
+fastapi==0.141.1            # workflow-executor, workflow-planner
+uvicorn[standard]==0.52.4   # workflow-executor, workflow-planner
+jmespath==1.1.0             # workflow-executor
+python-socketio==5.16.4     # workflow-planner
+
+# ---- Web search and page reading (used by the code, missing from pyproject.toml) ----
+# DuckDuckGo is the default search provider, and it needs ddgs. Without it the
+# default web search reports "not configured".
+ddgs==9.16.1
+# Optional: cleaner text from web pages. Without it a simpler built-in reader is used.
+trafilatura==2.4.0
+
+# ---- For the tests ----
+pytest==9.1.1
+pytest-asyncio==1.4.0
+
+# ---- Pulled in by the packages above: the versions the 477 tests ran with ----
+annotated-doc==0.0.5
+annotated-types==0.8.0
+anyio==4.14.2
+bidict==0.24.1
+certifi==2026.7.22
+click==8.5.0
+colorama==0.4.6
+h11==0.16.0
+httpcore==1.0.9
+httptools==0.8.0
+idna==3.19
+iniconfig==2.3.0
+packaging==26.3
+pluggy==1.6.0
+pydantic-core==2.46.5
+Pygments==2.21.0
+python-dotenv==1.2.3
+python-engineio==4.14.0
+PyYAML==6.0.3
+simple-websocket==1.1.0
+starlette==1.6.0
+typing-extensions==4.16.0
+typing-inspection==0.4.4
+watchfiles==1.2.0
+websockets==17.1
+wsproto==1.3.2
+
+# ---- Pulled in by ddgs and trafilatura ----
+# Not in the tested .venv. Checked on PyPI on 13 Dec 2026: each one has a file
+# that installs on Windows with Python 3.14 (no compiler needed).
+primp==2.0.2
+lxml==6.2.1
+charset-normalizer==3.5.3
+courlan==1.5.0
+htmldate==1.11.0
+urllib3==2.8.0
+dateparser==1.5.1
+python-dateutil==4.0.0
+regex==2026.12.10
+tzlocal==5.4.5
+pytz==2026.6
+tzdata==2026.6

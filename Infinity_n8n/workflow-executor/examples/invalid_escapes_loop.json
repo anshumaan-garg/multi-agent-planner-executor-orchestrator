@@ -1,0 +1,32 @@
+{
+  "version": "1.0",
+  "id": "wf_escapes_loop",
+  "name": "Reading a per-iteration value from outside the loop",
+  "nodes": [
+    {
+      "id": "seed",
+      "kind": "agent",
+      "agent": "set_value",
+      "inputs": { "value": { "value": [1, 2] } }
+    },
+    {
+      "id": "loop",
+      "kind": "control",
+      "control": "foreach",
+      "over": { "from": "seed", "path": "output.value" }
+    },
+    {
+      "id": "inner",
+      "kind": "agent",
+      "agent": "set_value",
+      "parent": "loop",
+      "inputs": { "value": { "from": "loop", "path": "item" } }
+    },
+    {
+      "id": "outside",
+      "kind": "agent",
+      "agent": "set_value",
+      "inputs": { "value": { "from": "inner", "path": "output.value" } }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "version": "1.0",
+  "id": "wf_bad_agent",
+  "name": "Unknown agent",
+  "nodes": [
+    { "id": "n1", "kind": "agent", "agent": "http_reqest", "inputs": { "url": "https://x.example" } }
+  ]
+}

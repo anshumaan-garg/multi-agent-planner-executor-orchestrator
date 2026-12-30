@@ -1,0 +1,2468 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "clientToServer": {
+    "session.answer": {
+      "additionalProperties": false,
+      "description": "The user's reply to a clarification request.",
+      "properties": {
+        "answers": {
+          "additionalProperties": true,
+          "description": "Keyed by question id; a value is a string or a list of strings",
+          "title": "Answers",
+          "type": "object"
+        },
+        "question_id": {
+          "title": "Question Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional and not used: the server keys sessions by connection",
+          "title": "Session Id"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "required": [
+        "question_id",
+        "answers"
+      ],
+      "title": "SessionAnswer",
+      "type": "object"
+    },
+    "session.cancel": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional and not used: the server keys sessions by connection",
+          "title": "Session Id"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "title": "SessionCancel",
+      "type": "object"
+    },
+    "session.revise": {
+      "additionalProperties": false,
+      "description": "Change an already-emitted graph without re-planning from scratch.",
+      "properties": {
+        "edits": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Short notes of the hand edits, recorded in the change log",
+          "title": "Edits"
+        },
+        "instruction": {
+          "minLength": 1,
+          "title": "Instruction",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional and not used: the server keys sessions by connection",
+          "title": "Session Id"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        },
+        "workflow": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The workflow as edited by hand on the page; when given, the revise starts from it",
+          "title": "Workflow"
+        }
+      },
+      "required": [
+        "instruction"
+      ],
+      "title": "SessionRevise",
+      "type": "object"
+    },
+    "session.start": {
+      "additionalProperties": false,
+      "properties": {
+        "allow_web_search": {
+          "default": true,
+          "title": "Allow Web Search",
+          "type": "boolean"
+        },
+        "goal": {
+          "description": "What the user wants the workflow to do",
+          "minLength": 1,
+          "title": "Goal",
+          "type": "string"
+        },
+        "max_clarification_rounds": {
+          "default": 2,
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Max Clarification Rounds",
+          "type": "integer"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Override the configured planning model",
+          "title": "Model"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "required": [
+        "goal"
+      ],
+      "title": "SessionStart",
+      "type": "object"
+    }
+  },
+  "description": "Socket events on the /planner namespace.",
+  "serverToClient": {
+    "assistant.delta": {
+      "additionalProperties": false,
+      "description": "User-facing narration, as opposed to internal reasoning.",
+      "properties": {
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "required": [
+        "session_id",
+        "text"
+      ],
+      "title": "AssistantDelta",
+      "type": "object"
+    },
+    "clarification.request": {
+      "$defs": {
+        "ClarificationQuestion": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "default": "choice",
+              "enum": [
+                "choice",
+                "text"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "multi": {
+              "default": false,
+              "title": "Multi",
+              "type": "boolean"
+            },
+            "optional": {
+              "default": false,
+              "title": "Optional",
+              "type": "boolean"
+            },
+            "options": {
+              "items": {
+                "$ref": "#/$defs/QuestionOption"
+              },
+              "title": "Options",
+              "type": "array"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "text"
+          ],
+          "title": "ClarificationQuestion",
+          "type": "object"
+        },
+        "QuestionOption": {
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Description"
+            },
+            "label": {
+              "title": "Label",
+              "type": "string"
+            },
+            "value": {
+              "title": "Value",
+              "type": "string"
+            }
+          },
+          "required": [
+            "value",
+            "label"
+          ],
+          "title": "QuestionOption",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Questions are batched into one round so the user is not interrogated.",
+      "properties": {
+        "question_id": {
+          "title": "Question Id",
+          "type": "string"
+        },
+        "questions": {
+          "items": {
+            "$ref": "#/$defs/ClarificationQuestion"
+          },
+          "minItems": 1,
+          "title": "Questions",
+          "type": "array"
+        },
+        "round": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Round",
+          "type": "integer"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "required": [
+        "session_id",
+        "question_id",
+        "questions"
+      ],
+      "title": "ClarificationRequest",
+      "type": "object"
+    },
+    "error": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Id"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ErrorEvent",
+      "type": "object"
+    },
+    "graph.draft": {
+      "$defs": {
+        "AgentNode": {
+          "additionalProperties": false,
+          "description": "A block backed by an agent implemented in the executor.",
+          "properties": {
+            "agent": {
+              "description": "Agent name as it appears in the manifest",
+              "minLength": 1,
+              "title": "Agent",
+              "type": "string"
+            },
+            "agent_version": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Pin a specific agent version",
+              "title": "Agent Version"
+            },
+            "config": {
+              "additionalProperties": true,
+              "title": "Config",
+              "type": "object"
+            },
+            "credential_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Id of a declared credential. Secrets are never inlined here.",
+              "title": "Credential Id"
+            },
+            "id": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "inputs": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  },
+                  {
+                    "$ref": "#/$defs/LiteralValue"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "title": "Inputs",
+              "type": "object"
+            },
+            "kind": {
+              "const": "agent",
+              "default": "agent",
+              "title": "Kind",
+              "type": "string"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Human-readable caption for the canvas",
+              "title": "Label"
+            },
+            "on_error": {
+              "default": "fail",
+              "description": "fail | continue | route:<node_id>",
+              "pattern": "^(fail|continue|route:[A-Za-z_][A-Za-z0-9_-]{0,63})$",
+              "title": "On Error",
+              "type": "string"
+            },
+            "parent": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Container (foreach/while) this node runs inside, if any",
+              "title": "Parent"
+            },
+            "position": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Position"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "retry": {
+              "$ref": "#/$defs/Retry"
+            },
+            "timeout_s": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 3600,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Timeout S"
+            }
+          },
+          "required": [
+            "id",
+            "agent"
+          ],
+          "title": "AgentNode",
+          "type": "object"
+        },
+        "BranchCase": {
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "Target",
+              "type": "string"
+            },
+            "when": {
+              "description": "Restricted expression over the node's inputs",
+              "minLength": 1,
+              "title": "When",
+              "type": "string"
+            }
+          },
+          "required": [
+            "when",
+            "target"
+          ],
+          "title": "BranchCase",
+          "type": "object"
+        },
+        "BranchNode": {
+          "additionalProperties": false,
+          "description": "Route to exactly one downstream path. Untaken paths report as skipped.",
+          "properties": {
+            "cases": {
+              "items": {
+                "$ref": "#/$defs/BranchCase"
+              },
+              "minItems": 1,
+              "title": "Cases",
+              "type": "array"
+            },
+            "control": {
+              "const": "branch",
+              "default": "branch",
+              "title": "Control",
+              "type": "string"
+            },
+            "default": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Taken when no case matches",
+              "title": "Default"
+            },
+            "id": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "inputs": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  },
+                  {
+                    "$ref": "#/$defs/LiteralValue"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "description": "Names the `when` expressions may reference",
+              "title": "Inputs",
+              "type": "object"
+            },
+            "kind": {
+              "const": "control",
+              "default": "control",
+              "title": "Kind",
+              "type": "string"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Human-readable caption for the canvas",
+              "title": "Label"
+            },
+            "parent": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Container (foreach/while) this node runs inside, if any",
+              "title": "Parent"
+            },
+            "position": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Position"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "id",
+            "cases"
+          ],
+          "title": "BranchNode",
+          "type": "object"
+        },
+        "CredentialDecl": {
+          "additionalProperties": false,
+          "description": "Declares that a credential is needed. The value itself lives in the executor.",
+          "properties": {
+            "id": {
+              "minLength": 1,
+              "title": "Id",
+              "type": "string"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Label"
+            },
+            "type": {
+              "default": "api_key",
+              "enum": [
+                "api_key",
+                "bearer",
+                "basic",
+                "oauth2",
+                "custom"
+              ],
+              "title": "Type",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "title": "CredentialDecl",
+          "type": "object"
+        },
+        "Edge": {
+          "additionalProperties": false,
+          "properties": {
+            "case": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Index into the branch's cases",
+              "title": "Case"
+            },
+            "id": {
+              "minLength": 1,
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "default": "data",
+              "enum": [
+                "data",
+                "case",
+                "default",
+                "loop"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "source": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "Source",
+              "type": "string"
+            },
+            "target": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "Target",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "source",
+            "target"
+          ],
+          "title": "Edge",
+          "type": "object"
+        },
+        "ForeachNode": {
+          "additionalProperties": false,
+          "description": "Fan the container's children out once per item, then collect the results.",
+          "properties": {
+            "collect_as": {
+              "default": "results",
+              "description": "Key the collected results appear under in this node's output",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$",
+              "title": "Collect As",
+              "type": "string"
+            },
+            "control": {
+              "const": "foreach",
+              "default": "foreach",
+              "title": "Control",
+              "type": "string"
+            },
+            "id": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "const": "control",
+              "default": "control",
+              "title": "Kind",
+              "type": "string"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Human-readable caption for the canvas",
+              "title": "Label"
+            },
+            "max_concurrency": {
+              "default": 4,
+              "maximum": 64,
+              "minimum": 1,
+              "title": "Max Concurrency",
+              "type": "integer"
+            },
+            "max_items": {
+              "default": 100,
+              "description": "Hard cap; extra items are dropped",
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Max Items",
+              "type": "integer"
+            },
+            "over": {
+              "$ref": "#/$defs/Ref",
+              "description": "Must resolve to a list"
+            },
+            "parent": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Container (foreach/while) this node runs inside, if any",
+              "title": "Parent"
+            },
+            "position": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Position"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "id",
+            "over"
+          ],
+          "title": "ForeachNode",
+          "type": "object"
+        },
+        "LiteralValue": {
+          "additionalProperties": false,
+          "description": "An explicit constant.\n\nNeeded for non-scalar constants (lists, objects) and for strings that must be\npassed through verbatim rather than rendered as a template.",
+          "properties": {
+            "value": {
+              "description": "The constant, used exactly as given",
+              "title": "Value"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "title": "LiteralValue",
+          "type": "object"
+        },
+        "Position": {
+          "additionalProperties": false,
+          "description": "Canvas coordinates. Advisory only -- the UI may re-layout automatically.",
+          "properties": {
+            "x": {
+              "default": 0.0,
+              "title": "X",
+              "type": "number"
+            },
+            "y": {
+              "default": 0.0,
+              "title": "Y",
+              "type": "number"
+            }
+          },
+          "title": "Position",
+          "type": "object"
+        },
+        "Ref": {
+          "additionalProperties": false,
+          "description": "Point at a value another node produced.\n\nThis is the form the validator can fully check before anything runs: that the\nnode exists, that it runs earlier, that the path exists in its declared output\nschema, and that the type fits the target input.",
+          "properties": {
+            "from": {
+              "description": "Id of the node that produced the value",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "From",
+              "type": "string"
+            },
+            "path": {
+              "description": "Dotted path rooted at output / item / index",
+              "pattern": "^(output|item|index)(\\.[A-Za-z0-9_-]+)*$",
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          "required": [
+            "from",
+            "path"
+          ],
+          "title": "Ref",
+          "type": "object"
+        },
+        "Retry": {
+          "additionalProperties": false,
+          "properties": {
+            "backoff_s": {
+              "default": 1.0,
+              "description": "Base delay, doubled per attempt",
+              "maximum": 60,
+              "minimum": 0,
+              "title": "Backoff S",
+              "type": "number"
+            },
+            "max": {
+              "default": 0,
+              "description": "Extra attempts after the first failure",
+              "maximum": 10,
+              "minimum": 0,
+              "title": "Max",
+              "type": "integer"
+            }
+          },
+          "title": "Retry",
+          "type": "object"
+        },
+        "ValidationIssue": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "field": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Field"
+            },
+            "message": {
+              "title": "Message",
+              "type": "string"
+            },
+            "node_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Node Id"
+            },
+            "severity": {
+              "default": "error",
+              "enum": [
+                "error",
+                "warning"
+              ],
+              "title": "Severity",
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "title": "ValidationIssue",
+          "type": "object"
+        },
+        "WhileNode": {
+          "additionalProperties": false,
+          "description": "Re-run the container's children until the condition is false.",
+          "properties": {
+            "cond": {
+              "description": "Restricted expression over the node's inputs",
+              "minLength": 1,
+              "title": "Cond",
+              "type": "string"
+            },
+            "control": {
+              "const": "while",
+              "default": "while",
+              "title": "Control",
+              "type": "string"
+            },
+            "id": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "inputs": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  },
+                  {
+                    "$ref": "#/$defs/LiteralValue"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "title": "Inputs",
+              "type": "object"
+            },
+            "kind": {
+              "const": "control",
+              "default": "control",
+              "title": "Kind",
+              "type": "string"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Human-readable caption for the canvas",
+              "title": "Label"
+            },
+            "max_iterations": {
+              "description": "Required. A graph must never be able to loop unbounded.",
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Max Iterations",
+              "type": "integer"
+            },
+            "parent": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Container (foreach/while) this node runs inside, if any",
+              "title": "Parent"
+            },
+            "position": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Position"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "id",
+            "cond",
+            "max_iterations"
+          ],
+          "title": "WhileNode",
+          "type": "object"
+        },
+        "Workflow": {
+          "additionalProperties": false,
+          "properties": {
+            "credentials": {
+              "items": {
+                "$ref": "#/$defs/CredentialDecl"
+              },
+              "title": "Credentials",
+              "type": "array"
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Description"
+            },
+            "edges": {
+              "items": {
+                "$ref": "#/$defs/Edge"
+              },
+              "title": "Edges",
+              "type": "array"
+            },
+            "id": {
+              "minLength": 1,
+              "title": "Id",
+              "type": "string"
+            },
+            "meta": {
+              "$ref": "#/$defs/WorkflowMeta"
+            },
+            "name": {
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "nodes": {
+              "items": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/AgentNode"
+                  },
+                  {
+                    "$ref": "#/$defs/BranchNode"
+                  },
+                  {
+                    "$ref": "#/$defs/ForeachNode"
+                  },
+                  {
+                    "$ref": "#/$defs/WhileNode"
+                  }
+                ]
+              },
+              "minItems": 1,
+              "title": "Nodes",
+              "type": "array"
+            },
+            "version": {
+              "const": "1.0",
+              "default": "1.0",
+              "title": "Version",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "nodes"
+          ],
+          "title": "Workflow",
+          "type": "object"
+        },
+        "WorkflowMeta": {
+          "additionalProperties": true,
+          "properties": {
+            "assumptions": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Assumptions",
+              "type": "array"
+            },
+            "created_by": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Created By"
+            },
+            "imagined": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Blocks the planner found no real agent for: node id -> what the block should do. They are drawn so the gap is visible, and none of them can run until a real agent exists or the step is replaced.",
+              "title": "Imagined",
+              "type": "object"
+            },
+            "layout": {
+              "default": "elk-layered",
+              "title": "Layout",
+              "type": "string"
+            },
+            "open_questions": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Open Questions",
+              "type": "array"
+            }
+          },
+          "title": "WorkflowMeta",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "description": "The last try, when it still has problems after every correction attempt.\n\nSent just before ``validation.failed``, so the page can draw the workflow with\nits problems marked instead of showing only a list of errors, and a revise can\nfix it. Never sent as ``graph.final``: it cannot run as it is.",
+      "properties": {
+        "errors": {
+          "items": {
+            "$ref": "#/$defs/ValidationIssue"
+          },
+          "title": "Errors",
+          "type": "array"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/$defs/ValidationIssue"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "workflow": {
+          "$ref": "#/$defs/Workflow"
+        }
+      },
+      "required": [
+        "session_id",
+        "workflow"
+      ],
+      "title": "GraphDraft",
+      "type": "object"
+    },
+    "graph.final": {
+      "$defs": {
+        "AgentNode": {
+          "additionalProperties": false,
+          "description": "A block backed by an agent implemented in the executor.",
+          "properties": {
+            "agent": {
+              "description": "Agent name as it appears in the manifest",
+              "minLength": 1,
+              "title": "Agent",
+              "type": "string"
+            },
+            "agent_version": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Pin a specific agent version",
+              "title": "Agent Version"
+            },
+            "config": {
+              "additionalProperties": true,
+              "title": "Config",
+              "type": "object"
+            },
+            "credential_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Id of a declared credential. Secrets are never inlined here.",
+              "title": "Credential Id"
+            },
+            "id": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "inputs": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  },
+                  {
+                    "$ref": "#/$defs/LiteralValue"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "title": "Inputs",
+              "type": "object"
+            },
+            "kind": {
+              "const": "agent",
+              "default": "agent",
+              "title": "Kind",
+              "type": "string"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Human-readable caption for the canvas",
+              "title": "Label"
+            },
+            "on_error": {
+              "default": "fail",
+              "description": "fail | continue | route:<node_id>",
+              "pattern": "^(fail|continue|route:[A-Za-z_][A-Za-z0-9_-]{0,63})$",
+              "title": "On Error",
+              "type": "string"
+            },
+            "parent": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Container (foreach/while) this node runs inside, if any",
+              "title": "Parent"
+            },
+            "position": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Position"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "retry": {
+              "$ref": "#/$defs/Retry"
+            },
+            "timeout_s": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 3600,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Timeout S"
+            }
+          },
+          "required": [
+            "id",
+            "agent"
+          ],
+          "title": "AgentNode",
+          "type": "object"
+        },
+        "BranchCase": {
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "Target",
+              "type": "string"
+            },
+            "when": {
+              "description": "Restricted expression over the node's inputs",
+              "minLength": 1,
+              "title": "When",
+              "type": "string"
+            }
+          },
+          "required": [
+            "when",
+            "target"
+          ],
+          "title": "BranchCase",
+          "type": "object"
+        },
+        "BranchNode": {
+          "additionalProperties": false,
+          "description": "Route to exactly one downstream path. Untaken paths report as skipped.",
+          "properties": {
+            "cases": {
+              "items": {
+                "$ref": "#/$defs/BranchCase"
+              },
+              "minItems": 1,
+              "title": "Cases",
+              "type": "array"
+            },
+            "control": {
+              "const": "branch",
+              "default": "branch",
+              "title": "Control",
+              "type": "string"
+            },
+            "default": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Taken when no case matches",
+              "title": "Default"
+            },
+            "id": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "inputs": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  },
+                  {
+                    "$ref": "#/$defs/LiteralValue"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "description": "Names the `when` expressions may reference",
+              "title": "Inputs",
+              "type": "object"
+            },
+            "kind": {
+              "const": "control",
+              "default": "control",
+              "title": "Kind",
+              "type": "string"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Human-readable caption for the canvas",
+              "title": "Label"
+            },
+            "parent": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Container (foreach/while) this node runs inside, if any",
+              "title": "Parent"
+            },
+            "position": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Position"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "id",
+            "cases"
+          ],
+          "title": "BranchNode",
+          "type": "object"
+        },
+        "CredentialDecl": {
+          "additionalProperties": false,
+          "description": "Declares that a credential is needed. The value itself lives in the executor.",
+          "properties": {
+            "id": {
+              "minLength": 1,
+              "title": "Id",
+              "type": "string"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Label"
+            },
+            "type": {
+              "default": "api_key",
+              "enum": [
+                "api_key",
+                "bearer",
+                "basic",
+                "oauth2",
+                "custom"
+              ],
+              "title": "Type",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "title": "CredentialDecl",
+          "type": "object"
+        },
+        "Edge": {
+          "additionalProperties": false,
+          "properties": {
+            "case": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Index into the branch's cases",
+              "title": "Case"
+            },
+            "id": {
+              "minLength": 1,
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "default": "data",
+              "enum": [
+                "data",
+                "case",
+                "default",
+                "loop"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "source": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "Source",
+              "type": "string"
+            },
+            "target": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "Target",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "source",
+            "target"
+          ],
+          "title": "Edge",
+          "type": "object"
+        },
+        "ForeachNode": {
+          "additionalProperties": false,
+          "description": "Fan the container's children out once per item, then collect the results.",
+          "properties": {
+            "collect_as": {
+              "default": "results",
+              "description": "Key the collected results appear under in this node's output",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$",
+              "title": "Collect As",
+              "type": "string"
+            },
+            "control": {
+              "const": "foreach",
+              "default": "foreach",
+              "title": "Control",
+              "type": "string"
+            },
+            "id": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "const": "control",
+              "default": "control",
+              "title": "Kind",
+              "type": "string"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Human-readable caption for the canvas",
+              "title": "Label"
+            },
+            "max_concurrency": {
+              "default": 4,
+              "maximum": 64,
+              "minimum": 1,
+              "title": "Max Concurrency",
+              "type": "integer"
+            },
+            "max_items": {
+              "default": 100,
+              "description": "Hard cap; extra items are dropped",
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Max Items",
+              "type": "integer"
+            },
+            "over": {
+              "$ref": "#/$defs/Ref",
+              "description": "Must resolve to a list"
+            },
+            "parent": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Container (foreach/while) this node runs inside, if any",
+              "title": "Parent"
+            },
+            "position": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Position"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "id",
+            "over"
+          ],
+          "title": "ForeachNode",
+          "type": "object"
+        },
+        "LiteralValue": {
+          "additionalProperties": false,
+          "description": "An explicit constant.\n\nNeeded for non-scalar constants (lists, objects) and for strings that must be\npassed through verbatim rather than rendered as a template.",
+          "properties": {
+            "value": {
+              "description": "The constant, used exactly as given",
+              "title": "Value"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "title": "LiteralValue",
+          "type": "object"
+        },
+        "Position": {
+          "additionalProperties": false,
+          "description": "Canvas coordinates. Advisory only -- the UI may re-layout automatically.",
+          "properties": {
+            "x": {
+              "default": 0.0,
+              "title": "X",
+              "type": "number"
+            },
+            "y": {
+              "default": 0.0,
+              "title": "Y",
+              "type": "number"
+            }
+          },
+          "title": "Position",
+          "type": "object"
+        },
+        "Ref": {
+          "additionalProperties": false,
+          "description": "Point at a value another node produced.\n\nThis is the form the validator can fully check before anything runs: that the\nnode exists, that it runs earlier, that the path exists in its declared output\nschema, and that the type fits the target input.",
+          "properties": {
+            "from": {
+              "description": "Id of the node that produced the value",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "From",
+              "type": "string"
+            },
+            "path": {
+              "description": "Dotted path rooted at output / item / index",
+              "pattern": "^(output|item|index)(\\.[A-Za-z0-9_-]+)*$",
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          "required": [
+            "from",
+            "path"
+          ],
+          "title": "Ref",
+          "type": "object"
+        },
+        "Retry": {
+          "additionalProperties": false,
+          "properties": {
+            "backoff_s": {
+              "default": 1.0,
+              "description": "Base delay, doubled per attempt",
+              "maximum": 60,
+              "minimum": 0,
+              "title": "Backoff S",
+              "type": "number"
+            },
+            "max": {
+              "default": 0,
+              "description": "Extra attempts after the first failure",
+              "maximum": 10,
+              "minimum": 0,
+              "title": "Max",
+              "type": "integer"
+            }
+          },
+          "title": "Retry",
+          "type": "object"
+        },
+        "ValidationIssue": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "field": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Field"
+            },
+            "message": {
+              "title": "Message",
+              "type": "string"
+            },
+            "node_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Node Id"
+            },
+            "severity": {
+              "default": "error",
+              "enum": [
+                "error",
+                "warning"
+              ],
+              "title": "Severity",
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "title": "ValidationIssue",
+          "type": "object"
+        },
+        "WhileNode": {
+          "additionalProperties": false,
+          "description": "Re-run the container's children until the condition is false.",
+          "properties": {
+            "cond": {
+              "description": "Restricted expression over the node's inputs",
+              "minLength": 1,
+              "title": "Cond",
+              "type": "string"
+            },
+            "control": {
+              "const": "while",
+              "default": "while",
+              "title": "Control",
+              "type": "string"
+            },
+            "id": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "inputs": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  },
+                  {
+                    "$ref": "#/$defs/LiteralValue"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "title": "Inputs",
+              "type": "object"
+            },
+            "kind": {
+              "const": "control",
+              "default": "control",
+              "title": "Kind",
+              "type": "string"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Human-readable caption for the canvas",
+              "title": "Label"
+            },
+            "max_iterations": {
+              "description": "Required. A graph must never be able to loop unbounded.",
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Max Iterations",
+              "type": "integer"
+            },
+            "parent": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Container (foreach/while) this node runs inside, if any",
+              "title": "Parent"
+            },
+            "position": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Position"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "id",
+            "cond",
+            "max_iterations"
+          ],
+          "title": "WhileNode",
+          "type": "object"
+        },
+        "Workflow": {
+          "additionalProperties": false,
+          "properties": {
+            "credentials": {
+              "items": {
+                "$ref": "#/$defs/CredentialDecl"
+              },
+              "title": "Credentials",
+              "type": "array"
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Description"
+            },
+            "edges": {
+              "items": {
+                "$ref": "#/$defs/Edge"
+              },
+              "title": "Edges",
+              "type": "array"
+            },
+            "id": {
+              "minLength": 1,
+              "title": "Id",
+              "type": "string"
+            },
+            "meta": {
+              "$ref": "#/$defs/WorkflowMeta"
+            },
+            "name": {
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "nodes": {
+              "items": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/AgentNode"
+                  },
+                  {
+                    "$ref": "#/$defs/BranchNode"
+                  },
+                  {
+                    "$ref": "#/$defs/ForeachNode"
+                  },
+                  {
+                    "$ref": "#/$defs/WhileNode"
+                  }
+                ]
+              },
+              "minItems": 1,
+              "title": "Nodes",
+              "type": "array"
+            },
+            "version": {
+              "const": "1.0",
+              "default": "1.0",
+              "title": "Version",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "nodes"
+          ],
+          "title": "Workflow",
+          "type": "object"
+        },
+        "WorkflowMeta": {
+          "additionalProperties": true,
+          "properties": {
+            "assumptions": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Assumptions",
+              "type": "array"
+            },
+            "created_by": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Created By"
+            },
+            "imagined": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Blocks the planner found no real agent for: node id -> what the block should do. They are drawn so the gap is visible, and none of them can run until a real agent exists or the step is replaced.",
+              "title": "Imagined",
+              "type": "object"
+            },
+            "layout": {
+              "default": "elk-layered",
+              "title": "Layout",
+              "type": "string"
+            },
+            "open_questions": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Open Questions",
+              "type": "array"
+            }
+          },
+          "title": "WorkflowMeta",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "default": 1,
+          "description": "Bumped by each accepted revise",
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/$defs/ValidationIssue"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "workflow": {
+          "$ref": "#/$defs/Workflow"
+        }
+      },
+      "required": [
+        "session_id",
+        "workflow"
+      ],
+      "title": "GraphFinal",
+      "type": "object"
+    },
+    "phase": {
+      "$defs": {
+        "Phase": {
+          "description": "Coarse stage badge for the UI. Finer detail goes in the thinking stream.",
+          "enum": [
+            "understanding",
+            "researching",
+            "clarifying",
+            "designing",
+            "validating",
+            "done"
+          ],
+          "title": "Phase",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "phase": {
+          "$ref": "#/$defs/Phase"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "required": [
+        "session_id",
+        "phase"
+      ],
+      "title": "PhaseChanged",
+      "type": "object"
+    },
+    "search.results": {
+      "$defs": {
+        "SearchResult": {
+          "additionalProperties": false,
+          "properties": {
+            "content": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Extracted page text, when the provider returns it",
+              "title": "Content"
+            },
+            "snippet": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Snippet"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "url": {
+              "title": "Url",
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "url"
+          ],
+          "title": "SearchResult",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "query": {
+          "title": "Query",
+          "type": "string"
+        },
+        "results": {
+          "items": {
+            "$ref": "#/$defs/SearchResult"
+          },
+          "title": "Results",
+          "type": "array"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "required": [
+        "session_id",
+        "query",
+        "provider"
+      ],
+      "title": "SearchResults",
+      "type": "object"
+    },
+    "search.started": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "query": {
+          "title": "Query",
+          "type": "string"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "required": [
+        "session_id",
+        "query",
+        "provider"
+      ],
+      "title": "SearchStarted",
+      "type": "object"
+    },
+    "session.done": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "completed",
+            "cancelled",
+            "failed",
+            "timeout"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "required": [
+        "session_id",
+        "reason"
+      ],
+      "title": "SessionDone",
+      "type": "object"
+    },
+    "session.ready": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_count": {
+          "title": "Agent Count",
+          "type": "integer"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "search_provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Search Provider"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "thinking_supported": {
+          "description": "False when the chosen model exposes no reasoning stream",
+          "title": "Thinking Supported",
+          "type": "boolean"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "required": [
+        "session_id",
+        "model",
+        "thinking_supported",
+        "agent_count"
+      ],
+      "title": "SessionReady",
+      "type": "object"
+    },
+    "thinking.delta": {
+      "additionalProperties": false,
+      "description": "A frame of reasoning text.\n\nBatched server-side into roughly 50ms frames. Emitting per token melts the\nbrowser on a twenty-thousand-token reasoning trace.",
+      "properties": {
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "required": [
+        "session_id",
+        "text"
+      ],
+      "title": "ThinkingDelta",
+      "type": "object"
+    },
+    "thinking.end": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "tokens": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokens"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "title": "ThinkingEnd",
+      "type": "object"
+    },
+    "validation.failed": {
+      "$defs": {
+        "ValidationIssue": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "title": "Code",
+              "type": "string"
+            },
+            "field": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Field"
+            },
+            "message": {
+              "title": "Message",
+              "type": "string"
+            },
+            "node_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Node Id"
+            },
+            "severity": {
+              "default": "error",
+              "enum": [
+                "error",
+                "warning"
+              ],
+              "title": "Severity",
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "title": "ValidationIssue",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Emitted instead of a graph when self-correction runs out of attempts.",
+      "properties": {
+        "attempt": {
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "errors": {
+          "items": {
+            "$ref": "#/$defs/ValidationIssue"
+          },
+          "minItems": 1,
+          "title": "Errors",
+          "type": "array"
+        },
+        "max_attempts": {
+          "title": "Max Attempts",
+          "type": "integer"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "ts": {
+          "title": "Ts",
+          "type": "number"
+        }
+      },
+      "required": [
+        "session_id",
+        "errors",
+        "attempt",
+        "max_attempts"
+      ],
+      "title": "ValidationFailed",
+      "type": "object"
+    }
+  },
+  "title": "PlannerEvents"
+}

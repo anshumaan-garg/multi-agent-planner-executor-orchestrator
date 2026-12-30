@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "id": "wf_bad_field",
+  "name": "Field that is not produced",
+  "nodes": [
+    { "id": "seed", "kind": "agent", "agent": "set_value", "inputs": { "value": { "value": 1 } } },
+    {
+      "id": "use",
+      "kind": "agent",
+      "agent": "json_transform",
+      "config": { "expression": "@" },
+      "inputs": { "data": { "from": "seed", "path": "output.valeu" } }
+    }
+  ]
+}

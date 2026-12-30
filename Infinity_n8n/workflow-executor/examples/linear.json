@@ -1,0 +1,33 @@
+{
+  "version": "1.0",
+  "id": "wf_linear",
+  "name": "Linear",
+  "description": "Two nodes in a row. The simplest thing that exercises a binding.",
+  "nodes": [
+    {
+      "id": "seed",
+      "kind": "agent",
+      "agent": "set_value",
+      "label": "Starting data",
+      "inputs": {
+        "value": {
+          "value": {
+            "results": [
+              { "url": "https://a.example", "score": 0.9 },
+              { "url": "https://b.example", "score": 0.2 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "pick",
+      "kind": "agent",
+      "agent": "json_transform",
+      "label": "Keep the good ones",
+      "config": { "expression": "results[?score > `0.5`].url" },
+      "inputs": { "data": { "from": "seed", "path": "output.value" } }
+    }
+  ],
+  "edges": [{ "id": "e1", "source": "seed", "target": "pick", "kind": "data" }]
+}

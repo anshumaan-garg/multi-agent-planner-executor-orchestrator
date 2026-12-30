@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "id": "wf_parallel",
+  "name": "Parallel",
+  "description": "Two independent branches. They should overlap in time, not queue.",
+  "nodes": [
+    {
+      "id": "seed",
+      "kind": "agent",
+      "agent": "set_value",
+      "inputs": { "value": { "value": "go" } }
+    },
+    {
+      "id": "left",
+      "kind": "agent",
+      "agent": "delay",
+      "label": "Branch A",
+      "config": { "seconds": 1 },
+      "inputs": { "passthrough": { "from": "seed", "path": "output.value" } }
+    },
+    {
+      "id": "right",
+      "kind": "agent",
+      "agent": "delay",
+      "label": "Branch B",
+      "config": { "seconds": 1 },
+      "inputs": { "passthrough": { "from": "seed", "path": "output.value" } }
+    },
+    {
+      "id": "join",
+      "kind": "agent",
+      "agent": "set_value",
+      "label": "Waits for both",
+      "inputs": { "value": { "from": "left", "path": "output.waited_s" } }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "seed", "target": "left", "kind": "data" },
+    { "id": "e2", "source": "seed", "target": "right", "kind": "data" },
+    { "id": "e3", "source": "left", "target": "join", "kind": "data" },
+    { "id": "e4", "source": "right", "target": "join", "kind": "data" }
+  ]
+}

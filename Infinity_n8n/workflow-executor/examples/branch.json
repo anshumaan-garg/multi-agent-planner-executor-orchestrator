@@ -1,0 +1,42 @@
+{
+  "version": "1.0",
+  "id": "wf_branch",
+  "name": "Branch",
+  "description": "One path runs, the other reports as skipped.",
+  "nodes": [
+    {
+      "id": "seed",
+      "kind": "agent",
+      "agent": "set_value",
+      "inputs": { "value": { "value": [1, 2, 3] } }
+    },
+    {
+      "id": "route",
+      "kind": "control",
+      "control": "branch",
+      "label": "Anything to do?",
+      "inputs": { "items": { "from": "seed", "path": "output.value" } },
+      "cases": [{ "when": "len(items) > 0", "target": "work" }],
+      "default": "nothing"
+    },
+    {
+      "id": "work",
+      "kind": "agent",
+      "agent": "set_value",
+      "label": "Had items",
+      "inputs": { "value": { "value": "processed" } }
+    },
+    {
+      "id": "nothing",
+      "kind": "agent",
+      "agent": "set_value",
+      "label": "Was empty",
+      "inputs": { "value": { "value": "skipped" } }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "seed", "target": "route", "kind": "data" },
+    { "id": "e2", "source": "route", "target": "work", "kind": "case", "case": 0 },
+    { "id": "e3", "source": "route", "target": "nothing", "kind": "default" }
+  ]
+}

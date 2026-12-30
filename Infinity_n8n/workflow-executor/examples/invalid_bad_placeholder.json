@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "id": "wf_bad_placeholder",
+  "name": "Malformed placeholder",
+  "nodes": [
+    { "id": "seed", "kind": "agent", "agent": "set_value", "inputs": { "value": { "value": "hi" } } },
+    {
+      "id": "use",
+      "kind": "agent",
+      "agent": "python_code",
+      "config": { "code": "data" },
+      "inputs": { "data": "greeting: {{ seed.valu }}" }
+    }
+  ]
+}

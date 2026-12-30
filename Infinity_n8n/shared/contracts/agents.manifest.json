@@ -1,0 +1,5339 @@
+{
+  "agents": [
+    {
+      "aliases": [
+        "emi",
+        "loan",
+        "mortgage",
+        "repayment"
+      ],
+      "config_schema": {
+        "properties": {
+          "max_periods": {
+            "default": 600,
+            "description": "Guards against a runaway term",
+            "maximum": 1200,
+            "minimum": 1,
+            "title": "Max Periods",
+            "type": "integer"
+          },
+          "periods_per_year": {
+            "default": 12,
+            "maximum": 365,
+            "minimum": 1,
+            "title": "Periods Per Year",
+            "type": "integer"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Work out a loan's full repayment schedule: the fixed instalment, and the split between interest and principal for every period. Use it for quotes, statements, or to check what a borrower actually owes at a given point.",
+      "domain": "fintech",
+      "input_schema": {
+        "properties": {
+          "annual_rate_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Nominal annual rate, e.g. 7.5",
+            "title": "Annual Rate Percent"
+          },
+          "periods": {
+            "description": "Number of instalments",
+            "minimum": 1,
+            "title": "Periods",
+            "type": "integer"
+          },
+          "principal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Amount borrowed",
+            "title": "Principal"
+          }
+        },
+        "required": [
+          "principal",
+          "annual_rate_percent",
+          "periods"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "amortization_schedule",
+      "output_schema": {
+        "properties": {
+          "instalment": {
+            "description": "The fixed payment, as a decimal string",
+            "title": "Instalment",
+            "type": "string"
+          },
+          "schedule": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Schedule",
+            "type": "array"
+          },
+          "total_interest": {
+            "title": "Total Interest",
+            "type": "string"
+          },
+          "total_paid": {
+            "title": "Total Paid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instalment",
+          "total_paid",
+          "total_interest",
+          "schedule"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "lending",
+      "tags": [
+        "fintech",
+        "lending",
+        "calculation"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "cart",
+        "checkout",
+        "pricing",
+        "tax",
+        "pos"
+      ],
+      "config_schema": {
+        "properties": {
+          "currency": {
+            "default": "USD",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "discount_before_tax": {
+            "default": true,
+            "description": "Whether order discounts come off before tax is worked out",
+            "title": "Discount Before Tax",
+            "type": "boolean"
+          },
+          "free_shipping_over": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Free Shipping Over"
+          },
+          "tax_on_shipping": {
+            "default": false,
+            "description": "Jurisdiction-dependent",
+            "title": "Tax On Shipping",
+            "type": "boolean"
+          },
+          "tax_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": 0,
+            "description": "Applied to the taxable subtotal",
+            "title": "Tax Percent"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Work out a cart's totals: line subtotals, discounts, tax and shipping, with every step shown. Use it wherever an order total is needed -- never ask a language model to add up money.",
+      "domain": "ecommerce",
+      "input_schema": {
+        "$defs": {
+          "Item": {
+            "properties": {
+              "discount_percent": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "default": 0,
+                "title": "Discount Percent"
+              },
+              "name": {
+                "default": "",
+                "title": "Name",
+                "type": "string"
+              },
+              "quantity": {
+                "default": 1,
+                "minimum": 1,
+                "title": "Quantity",
+                "type": "integer"
+              },
+              "sku": {
+                "default": "",
+                "title": "Sku",
+                "type": "string"
+              },
+              "taxable": {
+                "default": true,
+                "title": "Taxable",
+                "type": "boolean"
+              },
+              "unit_price": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "title": "Unit Price"
+              }
+            },
+            "required": [
+              "unit_price"
+            ],
+            "title": "Item",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/$defs/Item"
+            },
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "order_discount_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": 0,
+            "title": "Order Discount Amount"
+          },
+          "order_discount_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": 0,
+            "title": "Order Discount Percent"
+          },
+          "shipping": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": 0,
+            "title": "Shipping"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "calculate_cart",
+      "output_schema": {
+        "properties": {
+          "breakdown": {
+            "description": "The steps taken, in order, in plain words",
+            "items": {
+              "type": "string"
+            },
+            "title": "Breakdown",
+            "type": "array"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "line_discounts": {
+            "title": "Line Discounts",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "order_discount": {
+            "title": "Order Discount",
+            "type": "string"
+          },
+          "shipping": {
+            "title": "Shipping",
+            "type": "string"
+          },
+          "subtotal": {
+            "title": "Subtotal",
+            "type": "string"
+          },
+          "tax": {
+            "title": "Tax",
+            "type": "string"
+          },
+          "taxable_base": {
+            "title": "Taxable Base",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "subtotal",
+          "line_discounts",
+          "order_discount",
+          "taxable_base",
+          "tax",
+          "shipping",
+          "total",
+          "lines",
+          "breakdown"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "orders",
+      "tags": [
+        "ecommerce",
+        "pricing",
+        "calculation"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "reorder point",
+        "safety stock",
+        "rop",
+        "replenishment",
+        "min max",
+        "eoq"
+      ],
+      "config_schema": {
+        "properties": {
+          "include_eoq": {
+            "default": false,
+            "description": "Also compute economic order quantity, if costs are given",
+            "title": "Include Eoq",
+            "type": "boolean"
+          },
+          "service_level": {
+            "default": 0.95,
+            "description": "Probability of not stocking out during lead time",
+            "maximum": 0.999,
+            "minimum": 0.5,
+            "title": "Service Level",
+            "type": "number"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Work out the reorder point and safety stock for a SKU from its demand and lead time, including how much both vary. Use it to decide when to reorder. Sizing on averages alone is what causes stockouts.",
+      "domain": "logistics",
+      "input_schema": {
+        "properties": {
+          "average_daily_demand": {
+            "minimum": 0,
+            "title": "Average Daily Demand",
+            "type": "number"
+          },
+          "average_lead_time_days": {
+            "exclusiveMinimum": 0,
+            "title": "Average Lead Time Days",
+            "type": "number"
+          },
+          "current_stock": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Current Stock"
+          },
+          "demand_std_dev": {
+            "default": 0,
+            "description": "Day-to-day variation in demand. Zero assumes it is steady.",
+            "minimum": 0,
+            "title": "Demand Std Dev",
+            "type": "number"
+          },
+          "holding_cost_per_unit_year": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Holding Cost Per Unit Year"
+          },
+          "lead_time_std_dev": {
+            "default": 0,
+            "description": "Variation in supplier lead time. This is the term that matters.",
+            "minimum": 0,
+            "title": "Lead Time Std Dev",
+            "type": "number"
+          },
+          "order_cost": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Cost of placing one order",
+            "title": "Order Cost"
+          }
+        },
+        "required": [
+          "average_daily_demand",
+          "average_lead_time_days"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "calculate_reorder_point",
+      "output_schema": {
+        "properties": {
+          "economic_order_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Economic Order Quantity"
+          },
+          "lead_time_demand": {
+            "title": "Lead Time Demand",
+            "type": "number"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "reorder_point": {
+            "title": "Reorder Point",
+            "type": "number"
+          },
+          "safety_stock": {
+            "title": "Safety Stock",
+            "type": "number"
+          },
+          "service_level_used": {
+            "title": "Service Level Used",
+            "type": "number"
+          },
+          "should_reorder": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only answered when current_stock was supplied",
+            "title": "Should Reorder"
+          },
+          "z_score": {
+            "title": "Z Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "reorder_point",
+          "safety_stock",
+          "lead_time_demand",
+          "service_level_used",
+          "z_score",
+          "notes"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "inventory",
+      "tags": [
+        "logistics",
+        "inventory",
+        "calculation"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "aftership",
+        "blue dart",
+        "bluedart",
+        "delhivery",
+        "dhl",
+        "fedex",
+        "multi-carrier",
+        "shiprocket",
+        "ups"
+      ],
+      "config_schema": {
+        "properties": {
+          "base_url": {
+            "default": "",
+            "description": "Overrides the profile's base URL, for a private host",
+            "title": "Base Url",
+            "type": "string"
+          },
+          "operation": {
+            "default": "track",
+            "enum": [
+              "track",
+              "rate"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "provider": {
+            "default": "aftership",
+            "description": "Which service to call",
+            "enum": [
+              "aftership",
+              "bluedart",
+              "delhivery",
+              "dhl",
+              "fedex",
+              "shiprocket",
+              "ups"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "timeout_s": {
+            "default": 45.0,
+            "exclusiveMinimum": 0,
+            "maximum": 300,
+            "title": "Timeout S",
+            "type": "number"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [
+        "bearer",
+        "basic",
+        "api_key"
+      ],
+      "deprecated": false,
+      "description": "Track a shipment or fetch a rate from a carrier (AfterShip, Blue Dart, DHL, Delhivery, FedEx, Shiprocket, UPS). Use it to check where a parcel is or what a shipment will cost. Carriers use different status words, so normalise them before branching on the result.",
+      "domain": "logistics",
+      "input_schema": {
+        "properties": {
+          "body": {
+            "default": null,
+            "description": "Sent as a JSON body for writes",
+            "title": "Body"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Extra headers",
+            "title": "Headers",
+            "type": "object"
+          },
+          "id": {
+            "default": "",
+            "description": "Record identifier, for operations that address one",
+            "title": "Id",
+            "type": "string"
+          },
+          "object": {
+            "default": "",
+            "description": "The resource being acted on, e.g. purchaseOrders, workers, products. Required by providers whose paths include one.",
+            "title": "Object",
+            "type": "string"
+          },
+          "path_values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Fills remaining placeholders in a provider's base URL or path, e.g. host, tenant",
+            "title": "Path Values",
+            "type": "object"
+          },
+          "query": {
+            "additionalProperties": true,
+            "description": "Query string values",
+            "title": "Query",
+            "type": "object"
+          }
+        },
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "carrier_tracking",
+      "output_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "description": "Parsed body when the response is JSON",
+            "title": "Data",
+            "x-bundle": true
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "text": {
+            "default": "",
+            "description": "Raw body, truncated if very large",
+            "title": "Text",
+            "type": "string"
+          },
+          "url": {
+            "description": "What was actually called, with any secrets removed",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "operation",
+          "status",
+          "ok",
+          "url"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "shipping",
+      "tags": [
+        "logistics",
+        "shipping",
+        "integration"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "bookkeeping",
+        "expense",
+        "chart of accounts",
+        "quickbooks",
+        "xero"
+      ],
+      "config_schema": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 2,
+            "title": "Categories",
+            "type": "array"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Anything specific to this business",
+            "title": "Hint"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Sort a bank or card transaction into an accounting category from its description and merchant. Use it for bookkeeping and expense workflows, where a person would otherwise assign every line by hand.",
+      "domain": "fintech",
+      "input_schema": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Amount"
+          },
+          "description": {
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "merchant": {
+            "default": "",
+            "title": "Merchant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "categorize_transaction",
+      "output_schema": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "confidence": {
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "reasoning": {
+            "default": "",
+            "title": "Reasoning",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "confidence"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "accounting",
+      "tags": [
+        "fintech",
+        "accounting",
+        "llm"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "stock",
+        "availability",
+        "allocation",
+        "oversell"
+      ],
+      "config_schema": {
+        "properties": {
+          "allow_partial": {
+            "default": false,
+            "description": "Whether a partly-fulfillable order is acceptable. Default is no: recovering from a rejection is a message, recovering from an oversell is a refund.",
+            "title": "Allow Partial",
+            "type": "boolean"
+          },
+          "reserve_buffer": {
+            "default": 0,
+            "description": "Units held back per SKU, against stock drift",
+            "minimum": 0,
+            "title": "Reserve Buffer",
+            "type": "integer"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Compare what an order wants against what stock says is there, and report what can be fulfilled. Use it before confirming an order -- it rejects rather than overselling when a line cannot be met.",
+      "domain": "ecommerce",
+      "input_schema": {
+        "properties": {
+          "requested": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "SKU to quantity wanted",
+            "title": "Requested",
+            "type": "object"
+          },
+          "stock": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "SKU to units on hand",
+            "title": "Stock",
+            "type": "object"
+          }
+        },
+        "required": [
+          "requested",
+          "stock"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "check_inventory",
+      "output_schema": {
+        "properties": {
+          "allocation": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "What can actually be shipped",
+            "title": "Allocation",
+            "type": "object"
+          },
+          "fulfillable": {
+            "title": "Fulfillable",
+            "type": "boolean"
+          },
+          "shortfalls": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Shortfalls",
+            "type": "array"
+          },
+          "unknown_skus": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unknown Skus",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fulfillable",
+          "allocation",
+          "shortfalls",
+          "unknown_skus"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "orders",
+      "tags": [
+        "ecommerce",
+        "inventory"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "phi",
+        "pii",
+        "hipaa",
+        "anonymise",
+        "redact"
+      ],
+      "config_schema": {
+        "properties": {
+          "categories": {
+            "description": "Which detectors to run",
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "names": {
+            "description": "Specific names to redact. Supply these when you have them -- untitled names in prose are not otherwise detectable.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "placeholder": {
+            "default": "[{category}]",
+            "description": "{category} is substituted",
+            "title": "Placeholder",
+            "type": "string"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Redact identifying details from clinical free text -- names, dates, record numbers, contact details, identifiers. Use it before any step that sends patient text outside the clinical system or to a general-purpose model.",
+      "domain": "healthcare",
+      "input_schema": {
+        "properties": {
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "deidentify_phi",
+      "output_schema": {
+        "properties": {
+          "categories_run": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories Run",
+            "type": "array"
+          },
+          "replacements": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "How many of each category were redacted",
+            "title": "Replacements",
+            "type": "object"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "text",
+          "replacements",
+          "total",
+          "categories_run"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "clinical",
+      "tags": [
+        "healthcare",
+        "privacy"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [],
+      "config_schema": {
+        "properties": {
+          "seconds": {
+            "default": 1.0,
+            "maximum": 300,
+            "minimum": 0,
+            "title": "Seconds",
+            "type": "number"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Wait for a fixed number of seconds before continuing. Use it to space out calls to a rate-limited service, or to give an external system time to finish something the next block depends on.",
+      "domain": null,
+      "input_schema": {
+        "properties": {
+          "passthrough": {
+            "default": null,
+            "description": "Returned unchanged after the wait",
+            "title": "Passthrough"
+          }
+        },
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "delay",
+      "output_schema": {
+        "properties": {
+          "passthrough": {
+            "default": null,
+            "title": "Passthrough",
+            "x-bundle": true,
+            "x-bundle-from": "passthrough"
+          },
+          "waited_s": {
+            "title": "Waited S",
+            "type": "number"
+          }
+        },
+        "required": [
+          "waited_s"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": null,
+      "tags": [
+        "core"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "stockout",
+        "overstock",
+        "dead stock",
+        "slow moving",
+        "stock alert"
+      ],
+      "config_schema": {
+        "properties": {
+          "demand_field": {
+            "default": "daily_demand",
+            "description": "Units per day",
+            "title": "Demand Field",
+            "type": "string"
+          },
+          "low_days_cover": {
+            "default": 7.0,
+            "description": "Below this many days of cover, flag it as low",
+            "minimum": 0,
+            "title": "Low Days Cover",
+            "type": "number"
+          },
+          "overstock_days_cover": {
+            "default": 120.0,
+            "description": "Above this many days of cover, flag it as overstocked",
+            "exclusiveMinimum": 0,
+            "title": "Overstock Days Cover",
+            "type": "number"
+          },
+          "sku_field": {
+            "default": "sku",
+            "title": "Sku Field",
+            "type": "string"
+          },
+          "stock_field": {
+            "default": "stock",
+            "title": "Stock Field",
+            "type": "string"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Scan stock levels against demand and flag what needs attention -- about to run out, sitting too long, or not moving at all. Use it for a daily inventory review, to produce a list a planner acts on.",
+      "domain": "logistics",
+      "input_schema": {
+        "properties": {
+          "items": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "detect_stock_issues",
+      "output_schema": {
+        "properties": {
+          "dead": {
+            "description": "Stock on hand with no demand at all",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Dead",
+            "type": "array"
+          },
+          "healthy_count": {
+            "title": "Healthy Count",
+            "type": "integer"
+          },
+          "low": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Low",
+            "type": "array"
+          },
+          "overstocked": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Overstocked",
+            "type": "array"
+          }
+        },
+        "required": [
+          "low",
+          "overstocked",
+          "dead",
+          "healthy_count"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "inventory",
+      "tags": [
+        "logistics",
+        "inventory",
+        "monitoring"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "fraud",
+        "aml",
+        "anomaly",
+        "velocity",
+        "suspicious activity"
+      ],
+      "config_schema": {
+        "properties": {
+          "amount_field": {
+            "default": "amount",
+            "title": "Amount Field",
+            "type": "string"
+          },
+          "amount_sigma": {
+            "default": 3.0,
+            "description": "Standard deviations before an amount is unusual",
+            "maximum": 10,
+            "minimum": 1,
+            "title": "Amount Sigma",
+            "type": "number"
+          },
+          "counterparty_field": {
+            "default": "counterparty",
+            "title": "Counterparty Field",
+            "type": "string"
+          },
+          "timestamp_field": {
+            "default": "timestamp",
+            "title": "Timestamp Field",
+            "type": "string"
+          },
+          "unusual_hours": {
+            "description": "Hours treated as odd",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Unusual Hours",
+            "type": "array"
+          },
+          "velocity_count": {
+            "default": 5,
+            "description": "Transactions within the window",
+            "minimum": 2,
+            "title": "Velocity Count",
+            "type": "integer"
+          },
+          "velocity_window_minutes": {
+            "default": 10,
+            "minimum": 1,
+            "title": "Velocity Window Minutes",
+            "type": "integer"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Flag transactions that stand out from a history -- unusual amounts, bursts of activity, odd hours, new counterparties. Use it to produce a review queue. It scores and explains; it does not block anything.",
+      "domain": "fintech",
+      "input_schema": {
+        "properties": {
+          "history": {
+            "description": "Prior transactions used as the baseline. Without it, only rules that need no baseline apply.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "transactions": {
+            "description": "The ones being checked",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Transactions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "transactions"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "detect_transaction_anomalies",
+      "output_schema": {
+        "properties": {
+          "baseline_used": {
+            "title": "Baseline Used",
+            "type": "boolean"
+          },
+          "clean_count": {
+            "title": "Clean Count",
+            "type": "integer"
+          },
+          "flagged": {
+            "description": "Each with the reasons that flagged it and a score from 0 to 1",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Flagged",
+            "type": "array"
+          }
+        },
+        "required": [
+          "flagged",
+          "clean_count",
+          "baseline_used"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "risk",
+      "tags": [
+        "fintech",
+        "risk",
+        "monitoring"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "bamboo",
+        "bamboohr",
+        "d365",
+        "dynamics",
+        "dynamics 365",
+        "dynamics365",
+        "e-business suite",
+        "ebs",
+        "employee central",
+        "fusion cloud",
+        "hcm",
+        "microsoft erp",
+        "netsuite",
+        "odata",
+        "oracle",
+        "oracle ebs",
+        "oracle erp",
+        "oracle fusion",
+        "oracle netsuite",
+        "oracle_ebs",
+        "oracle_fusion",
+        "s/4hana",
+        "s4hana",
+        "sap",
+        "sap hr",
+        "sap_s4",
+        "successfactors",
+        "suitetalk",
+        "workday",
+        "workday hr",
+        "worker"
+      ],
+      "config_schema": {
+        "properties": {
+          "base_url": {
+            "default": "",
+            "description": "Overrides the profile's base URL, for a private host",
+            "title": "Base Url",
+            "type": "string"
+          },
+          "operation": {
+            "default": "query",
+            "enum": [
+              "query",
+              "get",
+              "create",
+              "update"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "provider": {
+            "default": "bamboohr",
+            "description": "Which system of record",
+            "enum": [
+              "bamboohr",
+              "dynamics365",
+              "netsuite",
+              "oracle_ebs",
+              "oracle_fusion",
+              "sap_s4",
+              "successfactors",
+              "workday"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "timeout_s": {
+            "default": 60.0,
+            "exclusiveMinimum": 0,
+            "maximum": 300,
+            "title": "Timeout S",
+            "type": "number"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [
+        "bearer",
+        "basic",
+        "api_key"
+      ],
+      "deprecated": false,
+      "description": "Read or write a record in an ERP or HR system -- Oracle Fusion, Workday, SAP, NetSuite, Dynamics and others (BambooHR, Microsoft Dynamics 365, NetSuite, Oracle E-Business Suite, Oracle Fusion Cloud, SAP S/4HANA, SAP SuccessFactors, Workday). Use it whenever a workflow needs data from a system of record. Pick the provider in config; the operations are the same across all of them.",
+      "domain": "erp",
+      "input_schema": {
+        "properties": {
+          "body": {
+            "default": null,
+            "description": "Sent as a JSON body for writes",
+            "title": "Body"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Extra headers",
+            "title": "Headers",
+            "type": "object"
+          },
+          "id": {
+            "default": "",
+            "description": "Record identifier, for operations that address one",
+            "title": "Id",
+            "type": "string"
+          },
+          "object": {
+            "default": "",
+            "description": "The resource being acted on, e.g. purchaseOrders, workers, products. Required by providers whose paths include one.",
+            "title": "Object",
+            "type": "string"
+          },
+          "path_values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Fills remaining placeholders in a provider's base URL or path, e.g. host, tenant",
+            "title": "Path Values",
+            "type": "object"
+          },
+          "query": {
+            "additionalProperties": true,
+            "description": "Query string values",
+            "title": "Query",
+            "type": "object"
+          }
+        },
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "erp_query",
+      "output_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "description": "Parsed body when the response is JSON",
+            "title": "Data",
+            "x-bundle": true
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "text": {
+            "default": "",
+            "description": "Raw body, truncated if very large",
+            "title": "Text",
+            "type": "string"
+          },
+          "url": {
+            "description": "What was actually called, with any secrets removed",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "operation",
+          "status",
+          "ok",
+          "url"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "core",
+      "tags": [
+        "erp",
+        "integration"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "eta",
+        "arrival time",
+        "delivery window",
+        "drive time"
+      ],
+      "config_schema": {
+        "properties": {
+          "average_speed_kph": {
+            "default": 35.0,
+            "exclusiveMinimum": 0,
+            "maximum": 200,
+            "title": "Average Speed Kph",
+            "type": "number"
+          },
+          "detour_factor": {
+            "default": 1.3,
+            "description": "Multiplies straight-line distance to approximate road distance. 1.3 is a common urban figure.",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Detour Factor",
+            "type": "number"
+          },
+          "service_minutes_per_stop": {
+            "default": 5.0,
+            "maximum": 240,
+            "minimum": 0,
+            "title": "Service Minutes Per Stop",
+            "type": "number"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Work out arrival times along a route from distance, average speed and service time per stop. Use it to produce a delivery schedule. It reports the assumptions it used, because an ETA without them is a promise nobody checked.",
+      "domain": "logistics",
+      "input_schema": {
+        "$defs": {
+          "Stop": {
+            "properties": {
+              "id": {
+                "default": "",
+                "title": "Id",
+                "type": "string"
+              },
+              "label": {
+                "default": "",
+                "title": "Label",
+                "type": "string"
+              },
+              "lat": {
+                "maximum": 90,
+                "minimum": -90,
+                "title": "Lat",
+                "type": "number"
+              },
+              "lon": {
+                "maximum": 180,
+                "minimum": -180,
+                "title": "Lon",
+                "type": "number"
+              }
+            },
+            "required": [
+              "lat",
+              "lon"
+            ],
+            "title": "Stop",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "start_time": {
+            "default": "",
+            "description": "ISO timestamp; relative minutes if omitted",
+            "title": "Start Time",
+            "type": "string"
+          },
+          "stops": {
+            "description": "In visiting order",
+            "items": {
+              "$ref": "#/$defs/Stop"
+            },
+            "minItems": 2,
+            "title": "Stops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "stops"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "estimate_eta",
+      "output_schema": {
+        "properties": {
+          "arrivals": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Arrivals",
+            "type": "array"
+          },
+          "assumptions": {
+            "additionalProperties": true,
+            "description": "What produced these numbers, so they can be challenged",
+            "title": "Assumptions",
+            "type": "object"
+          },
+          "total_minutes": {
+            "title": "Total Minutes",
+            "type": "number"
+          }
+        },
+        "required": [
+          "arrivals",
+          "total_minutes",
+          "assumptions"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "routing",
+      "tags": [
+        "logistics",
+        "routing",
+        "calculation"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "clinical note",
+        "discharge summary",
+        "referral letter",
+        "ehr",
+        "emr"
+      ],
+      "config_schema": {
+        "properties": {
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Field name to what it means, e.g. {\"allergies\": \"substances the patient reacts to, as stated\"}",
+            "minProperties": 1,
+            "title": "Fields",
+            "type": "object"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model"
+          }
+        },
+        "required": [
+          "fields"
+        ],
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Pull named fields out of a clinical note or referral letter -- medications, allergies, presenting complaint, whatever you ask for. Use it to turn narrative text into structured values. It extracts only; it never infers.",
+      "domain": "healthcare",
+      "input_schema": {
+        "properties": {
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "extract_clinical_fields",
+      "output_schema": {
+        "properties": {
+          "data": {
+            "additionalProperties": true,
+            "title": "Data",
+            "type": "object",
+            "x-bundle": true
+          },
+          "not_stated": {
+            "description": "Fields the document did not contain. These are gaps, not zeros.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Stated",
+            "type": "array"
+          },
+          "source_length": {
+            "description": "Characters of source, for provenance",
+            "title": "Source Length",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "data",
+          "not_stated",
+          "source_length"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "clinical",
+      "tags": [
+        "healthcare",
+        "extraction",
+        "llm"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [],
+      "config_schema": {
+        "properties": {
+          "max_chars": {
+            "default": 200000,
+            "maximum": 200000,
+            "minimum": 500,
+            "title": "Max Chars",
+            "type": "integer"
+          },
+          "timeout_s": {
+            "default": 20.0,
+            "exclusiveMinimum": 0,
+            "maximum": 120,
+            "title": "Timeout S",
+            "type": "number"
+          },
+          "user_agent": {
+            "default": "Mozilla/5.0 (compatible; InfinityWorkflow/1.0)",
+            "title": "User Agent",
+            "type": "string"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Download a web page and return its readable text with the navigation, adverts and boilerplate stripped out. Use it after web_search, or whenever a block needs the actual contents of a URL rather than a description.",
+      "domain": null,
+      "input_schema": {
+        "properties": {
+          "url": {
+            "description": "Full URL including scheme",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "fetch_page",
+      "output_schema": {
+        "properties": {
+          "chars": {
+            "title": "Chars",
+            "type": "integer"
+          },
+          "extractor": {
+            "description": "trafilatura, or the built-in fallback",
+            "title": "Extractor",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "truncated": {
+            "default": false,
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "url": {
+            "description": "Final URL after redirects",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "url",
+          "chars",
+          "extractor"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": null,
+      "tags": [
+        "web"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "at risk",
+        "early warning",
+        "attendance",
+        "intervention",
+        "progress"
+      ],
+      "config_schema": {
+        "properties": {
+          "attendance_below": {
+            "default": 85.0,
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Attendance Below",
+            "type": "number"
+          },
+          "attendance_field": {
+            "default": "attendance_percent",
+            "description": "0-100",
+            "title": "Attendance Field",
+            "type": "string"
+          },
+          "id_field": {
+            "default": "student_id",
+            "title": "Id Field",
+            "type": "string"
+          },
+          "missing_above": {
+            "default": 2,
+            "minimum": 0,
+            "title": "Missing Above",
+            "type": "integer"
+          },
+          "score_below": {
+            "default": 50.0,
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Score Below",
+            "type": "number"
+          },
+          "score_field": {
+            "default": "average_score_percent",
+            "description": "0-100",
+            "title": "Score Field",
+            "type": "string"
+          },
+          "submission_field": {
+            "default": "submissions_missing",
+            "description": "A count",
+            "title": "Submission Field",
+            "type": "string"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Identify which students a teacher should look at, from attendance, scores and submission rates, with the signals that flagged each one. Use it for a weekly review. It produces a list to look at, not a judgement to record.",
+      "domain": "edtech",
+      "input_schema": {
+        "properties": {
+          "students": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "minItems": 1,
+            "title": "Students",
+            "type": "array"
+          }
+        },
+        "required": [
+          "students"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "flag_students_for_review",
+      "output_schema": {
+        "properties": {
+          "flagged": {
+            "description": "Each with the signals behind it. Never a label to write to a record.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Flagged",
+            "type": "array"
+          },
+          "not_flagged_count": {
+            "title": "Not Flagged Count",
+            "type": "integer"
+          },
+          "signals_used": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Signals Used",
+            "type": "array"
+          }
+        },
+        "required": [
+          "flagged",
+          "not_flagged_count",
+          "signals_used"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "assessment",
+      "tags": [
+        "edtech",
+        "assessment",
+        "monitoring"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "fx",
+        "currency",
+        "exchange rate",
+        "forex"
+      ],
+      "config_schema": {
+        "properties": {
+          "rounding_places": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Override the currency's usual minor unit",
+            "title": "Rounding Places"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Convert an amount between currencies using rates you supply, with correct decimal rounding per currency. Use it after fetching rates from a rate source -- it does no lookup of its own and will never guess a rate.",
+      "domain": "fintech",
+      "input_schema": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "from_currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "From Currency",
+            "type": "string"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "How many units of to_currency per unit of from_currency",
+            "title": "Rate"
+          },
+          "to_currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "To Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "from_currency",
+          "to_currency",
+          "rate"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "fx_convert",
+      "output_schema": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "original": {
+            "title": "Original",
+            "type": "string"
+          },
+          "original_currency": {
+            "title": "Original Currency",
+            "type": "string"
+          },
+          "rate_used": {
+            "title": "Rate Used",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "rate_used",
+          "original",
+          "original_currency"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "payments",
+      "tags": [
+        "fintech",
+        "currency",
+        "calculation"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "product description",
+        "listing",
+        "seo copy"
+      ],
+      "config_schema": {
+        "properties": {
+          "bullet_count": {
+            "default": 4,
+            "maximum": 10,
+            "minimum": 0,
+            "title": "Bullet Count",
+            "type": "integer"
+          },
+          "max_words": {
+            "default": 120,
+            "maximum": 600,
+            "minimum": 20,
+            "title": "Max Words",
+            "type": "integer"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model"
+          },
+          "tone": {
+            "default": "plain",
+            "enum": [
+              "plain",
+              "premium",
+              "playful",
+              "technical"
+            ],
+            "title": "Tone",
+            "type": "string"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Write a product description and bullet points from structured attributes. Use it for catalogue enrichment. It writes only from the attributes given, and the result is a draft for review.",
+      "domain": "ecommerce",
+      "input_schema": {
+        "properties": {
+          "attributes": {
+            "additionalProperties": true,
+            "description": "Known facts about the product",
+            "title": "Attributes",
+            "type": "object"
+          }
+        },
+        "required": [
+          "attributes"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "generate_product_copy",
+      "output_schema": {
+        "properties": {
+          "bullets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Bullets",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "is_draft": {
+            "default": true,
+            "description": "Always true. Claims about materials, compatibility or safety that nobody checked should not go straight onto a product page.",
+            "title": "Is Draft",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "description",
+          "bullets"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "catalog",
+      "tags": [
+        "ecommerce",
+        "content",
+        "llm"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "question bank",
+        "quiz generation",
+        "assessment items",
+        "worksheet",
+        "mcq"
+      ],
+      "config_schema": {
+        "properties": {
+          "count": {
+            "default": 5,
+            "maximum": 25,
+            "minimum": 1,
+            "title": "Count",
+            "type": "integer"
+          },
+          "difficulty": {
+            "default": "understanding",
+            "enum": [
+              "recall",
+              "understanding",
+              "application"
+            ],
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model"
+          },
+          "options_per_question": {
+            "default": 4,
+            "maximum": 6,
+            "minimum": 2,
+            "title": "Options Per Question",
+            "type": "integer"
+          },
+          "style": {
+            "default": "multiple_choice",
+            "enum": [
+              "multiple_choice",
+              "short_answer",
+              "true_false",
+              "mixed"
+            ],
+            "title": "Style",
+            "type": "string"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Write quiz questions from source material you provide, with answers and the passage each one came from. Use it to build a question bank from a lesson or a chapter. Questions are drafts for a teacher to check.",
+      "domain": "edtech",
+      "input_schema": {
+        "properties": {
+          "source": {
+            "description": "The material to write questions from",
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "topic": {
+            "default": "",
+            "description": "Narrows the focus within the source",
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "generate_quiz_questions",
+      "output_schema": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "is_draft": {
+            "default": true,
+            "description": "Always true. Generated questions are occasionally wrong, and wrong in a classroom teaches the error.",
+            "title": "Is Draft",
+            "type": "boolean"
+          },
+          "questions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "truncated_source": {
+            "default": false,
+            "title": "Truncated Source",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "questions",
+          "count"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "content",
+      "tags": [
+        "edtech",
+        "content",
+        "llm"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "rubric",
+        "essay grading",
+        "open response",
+        "free text marking",
+        "feedback"
+      ],
+      "config_schema": {
+        "$defs": {
+          "Criterion": {
+            "properties": {
+              "description": {
+                "description": "What earns marks here",
+                "minLength": 1,
+                "title": "Description",
+                "type": "string"
+              },
+              "max_marks": {
+                "exclusiveMinimum": 0,
+                "title": "Max Marks",
+                "type": "number"
+              },
+              "name": {
+                "minLength": 1,
+                "title": "Name",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "description",
+              "max_marks"
+            ],
+            "title": "Criterion",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "criteria": {
+            "description": "Required. Grading without explicit criteria rewards fluent writing, which is a bias rather than an assessment.",
+            "items": {
+              "$ref": "#/$defs/Criterion"
+            },
+            "minItems": 1,
+            "title": "Criteria",
+            "type": "array"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model"
+          },
+          "year_group": {
+            "default": "",
+            "description": "Sets the standard expected",
+            "title": "Year Group",
+            "type": "string"
+          }
+        },
+        "required": [
+          "criteria"
+        ],
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Score an open response against rubric criteria you define, with reasoning for each one. Use it for essays and long answers. The result is a suggestion for a teacher to confirm, never a final grade.",
+      "domain": "edtech",
+      "input_schema": {
+        "properties": {
+          "question": {
+            "default": "",
+            "description": "What they were asked",
+            "title": "Question",
+            "type": "string"
+          },
+          "response": {
+            "description": "The student's work",
+            "minLength": 1,
+            "title": "Response",
+            "type": "string"
+          }
+        },
+        "required": [
+          "response"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "grade_against_rubric",
+      "output_schema": {
+        "properties": {
+          "is_suggestion": {
+            "default": true,
+            "description": "Always true. A grade a student cannot have explained to them is a grade they cannot appeal.",
+            "title": "Is Suggestion",
+            "type": "boolean"
+          },
+          "overall_comment": {
+            "title": "Overall Comment",
+            "type": "string"
+          },
+          "per_criterion": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Per Criterion",
+            "type": "array"
+          },
+          "suggested_score": {
+            "title": "Suggested Score",
+            "type": "number"
+          },
+          "total": {
+            "title": "Total",
+            "type": "number"
+          }
+        },
+        "required": [
+          "suggested_score",
+          "total",
+          "per_criterion",
+          "overall_comment"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "assessment",
+      "tags": [
+        "edtech",
+        "assessment",
+        "llm"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "quiz",
+        "multiple choice",
+        "answer key",
+        "marking",
+        "auto-grade",
+        "mcq"
+      ],
+      "config_schema": {
+        "properties": {
+          "case_sensitive": {
+            "default": false,
+            "title": "Case Sensitive",
+            "type": "boolean"
+          },
+          "negative_marking": {
+            "default": 0.0,
+            "description": "Fraction of a mark deducted per wrong answer",
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Negative Marking",
+            "type": "number"
+          },
+          "partial_credit": {
+            "default": true,
+            "description": "For multi-select questions, award per correct option",
+            "title": "Partial Credit",
+            "type": "boolean"
+          },
+          "trim_whitespace": {
+            "default": true,
+            "title": "Trim Whitespace",
+            "type": "boolean"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Mark answers against an answer key and return a score with a per-question breakdown. Use it for multiple choice and short exact answers, where the marking is mechanical and the result can stand as final.",
+      "domain": "edtech",
+      "input_schema": {
+        "properties": {
+          "answers": {
+            "additionalProperties": true,
+            "description": "Question id to the student's answer",
+            "title": "Answers",
+            "type": "object"
+          },
+          "key": {
+            "additionalProperties": true,
+            "description": "Question id to the correct answer",
+            "title": "Key",
+            "type": "object"
+          },
+          "marks": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Question id to its mark. Defaults to 1 each.",
+            "title": "Marks",
+            "type": "object"
+          }
+        },
+        "required": [
+          "answers",
+          "key"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "grade_objective_quiz",
+      "output_schema": {
+        "properties": {
+          "breakdown": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Breakdown",
+            "type": "array"
+          },
+          "correct": {
+            "title": "Correct",
+            "type": "integer"
+          },
+          "incorrect": {
+            "title": "Incorrect",
+            "type": "integer"
+          },
+          "percentage": {
+            "title": "Percentage",
+            "type": "number"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "total": {
+            "title": "Total",
+            "type": "number"
+          },
+          "unanswered": {
+            "title": "Unanswered",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score",
+          "total",
+          "percentage",
+          "correct",
+          "incorrect",
+          "unanswered",
+          "breakdown"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "assessment",
+      "tags": [
+        "edtech",
+        "assessment",
+        "calculation"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "adverse event",
+        "cerner",
+        "drug code",
+        "drug label",
+        "epic",
+        "fda",
+        "fhir",
+        "openfda",
+        "r4",
+        "rxcui",
+        "rxnav",
+        "rxnorm",
+        "smart on fhir"
+      ],
+      "config_schema": {
+        "properties": {
+          "base_url": {
+            "default": "",
+            "description": "Overrides the profile's base URL, for a private host",
+            "title": "Base Url",
+            "type": "string"
+          },
+          "operation": {
+            "default": "query",
+            "enum": [
+              "query",
+              "get",
+              "create"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "provider": {
+            "default": "fhir",
+            "description": "Which service to call",
+            "enum": [
+              "fhir",
+              "openfda",
+              "rxnorm"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "timeout_s": {
+            "default": 30.0,
+            "exclusiveMinimum": 0,
+            "maximum": 300,
+            "title": "Timeout S",
+            "type": "number"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [
+        "bearer",
+        "basic",
+        "api_key"
+      ],
+      "deprecated": false,
+      "description": "Look up a clinical or drug reference from a named source (FHIR R4 server, RxNorm, openFDA). Use it whenever a workflow needs a code, a label or a resource -- always retrieve these, never let a model recall them. FHIR covers most EHR vendors; point host at theirs.",
+      "domain": "healthcare",
+      "input_schema": {
+        "properties": {
+          "body": {
+            "default": null,
+            "description": "Sent as a JSON body for writes",
+            "title": "Body"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Extra headers",
+            "title": "Headers",
+            "type": "object"
+          },
+          "id": {
+            "default": "",
+            "description": "Record identifier, for operations that address one",
+            "title": "Id",
+            "type": "string"
+          },
+          "object": {
+            "default": "",
+            "description": "The resource being acted on, e.g. purchaseOrders, workers, products. Required by providers whose paths include one.",
+            "title": "Object",
+            "type": "string"
+          },
+          "path_values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Fills remaining placeholders in a provider's base URL or path, e.g. host, tenant",
+            "title": "Path Values",
+            "type": "object"
+          },
+          "query": {
+            "additionalProperties": true,
+            "description": "Query string values",
+            "title": "Query",
+            "type": "object"
+          }
+        },
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "health_reference_lookup",
+      "output_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "description": "Parsed body when the response is JSON",
+            "title": "Data",
+            "x-bundle": true
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "text": {
+            "default": "",
+            "description": "Raw body, truncated if very large",
+            "title": "Text",
+            "type": "string"
+          },
+          "url": {
+            "description": "What was actually called, with any secrets removed",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "operation",
+          "status",
+          "ok",
+          "url"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "pharmacy",
+      "tags": [
+        "healthcare",
+        "reference",
+        "integration"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [],
+      "config_schema": {
+        "properties": {
+          "auth_name": {
+            "default": "Authorization",
+            "description": "Header or query parameter name when auth_style is header/query",
+            "title": "Auth Name",
+            "type": "string"
+          },
+          "auth_style": {
+            "default": "bearer",
+            "enum": [
+              "bearer",
+              "header",
+              "query",
+              "none"
+            ],
+            "title": "Auth Style",
+            "type": "string"
+          },
+          "follow_redirects": {
+            "default": true,
+            "title": "Follow Redirects",
+            "type": "boolean"
+          },
+          "method": {
+            "default": "GET",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE",
+              "HEAD"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "raise_for_status": {
+            "default": true,
+            "description": "Fail the node on a 4xx or 5xx rather than returning it",
+            "title": "Raise For Status",
+            "type": "boolean"
+          },
+          "timeout_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 600,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Timeout S"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [
+        "api_key",
+        "bearer",
+        "basic"
+      ],
+      "deprecated": false,
+      "description": "Call an HTTP endpoint and return its status, headers and body. Use it to read from or write to any REST API, webhook or JSON feed that does not have a more specific agent. JSON responses are parsed automatically.",
+      "domain": null,
+      "input_schema": {
+        "properties": {
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "json_body": {
+            "default": null,
+            "description": "Sent as a JSON body when set",
+            "title": "Json Body"
+          },
+          "params": {
+            "additionalProperties": true,
+            "description": "Query string values",
+            "title": "Params",
+            "type": "object"
+          },
+          "text_body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Sent as a raw body when set",
+            "title": "Text Body"
+          },
+          "url": {
+            "description": "Full URL including scheme",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "http_request",
+      "output_schema": {
+        "properties": {
+          "elapsed_ms": {
+            "title": "Elapsed Ms",
+            "type": "number"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "json_body": {
+            "default": null,
+            "description": "Parsed body when the response is JSON",
+            "title": "Json Body",
+            "x-bundle": true
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "text": {
+            "default": "",
+            "description": "Raw body text, truncated if very large",
+            "title": "Text",
+            "type": "string"
+          },
+          "truncated": {
+            "default": false,
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "url": {
+            "description": "Final URL, after any redirects",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "ok",
+          "headers",
+          "url",
+          "elapsed_ms"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": null,
+      "tags": [
+        "core",
+        "http"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [],
+      "config_schema": {
+        "properties": {
+          "default": {
+            "default": null,
+            "description": "Returned when the expression matches nothing",
+            "title": "Default"
+          },
+          "expression": {
+            "description": "JMESPath, e.g. `results[?score > `0.5`].url` or `{title: name, link: url}`",
+            "minLength": 1,
+            "title": "Expression",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expression"
+        ],
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Reshape data with a JMESPath expression: pick out fields, filter or sort a list, flatten nested structures, or rename keys. Use it between two blocks whose shapes do not line up, instead of writing code.",
+      "domain": null,
+      "input_schema": {
+        "properties": {
+          "data": {
+            "description": "The value to transform",
+            "title": "Data"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "json_transform",
+      "output_schema": {
+        "properties": {
+          "matched": {
+            "description": "False when the expression selected nothing",
+            "title": "Matched",
+            "type": "boolean"
+          },
+          "result": {
+            "default": null,
+            "description": "Whatever the expression selected",
+            "title": "Result",
+            "x-bundle": true
+          }
+        },
+        "required": [
+          "matched"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": null,
+      "tags": [
+        "core",
+        "data"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [],
+      "config_schema": {
+        "properties": {
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Extra guidance on how to decide",
+            "title": "Instructions"
+          },
+          "labels": {
+            "description": "The categories to choose between",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 2,
+            "title": "Labels",
+            "type": "array"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model"
+          },
+          "temperature": {
+            "default": 0.0,
+            "maximum": 2,
+            "minimum": 0,
+            "title": "Temperature",
+            "type": "number"
+          }
+        },
+        "required": [
+          "labels"
+        ],
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Sort text into one of a fixed set of labels, with a confidence score. Use it before a branch, when the path a workflow takes depends on what kind of thing arrived -- a complaint versus a sales enquiry, for instance.",
+      "domain": null,
+      "input_schema": {
+        "properties": {
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "llm_classify",
+      "output_schema": {
+        "properties": {
+          "confidence": {
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reasoning": {
+            "default": "",
+            "title": "Reasoning",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "confidence"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": null,
+      "tags": [
+        "llm"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [],
+      "config_schema": {
+        "properties": {
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Field name to description, e.g. {\"company\": \"the organisation named\", \"headcount\": \"number of staff\"}",
+            "minProperties": 1,
+            "title": "Fields",
+            "type": "object"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model"
+          },
+          "required": {
+            "description": "Fields the model must not leave out",
+            "items": {
+              "type": "string"
+            },
+            "title": "Required",
+            "type": "array"
+          },
+          "temperature": {
+            "default": 0.0,
+            "maximum": 2,
+            "minimum": 0,
+            "title": "Temperature",
+            "type": "number"
+          }
+        },
+        "required": [
+          "fields"
+        ],
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Pull structured fields out of unstructured text, against a schema you define. Use it to turn a document, email or web page into named values that later blocks can reference individually.",
+      "domain": null,
+      "input_schema": {
+        "properties": {
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "llm_extract",
+      "output_schema": {
+        "properties": {
+          "data": {
+            "additionalProperties": true,
+            "title": "Data",
+            "type": "object",
+            "x-bundle": true
+          },
+          "missing": {
+            "description": "Requested fields the text did not contain",
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": null,
+      "tags": [
+        "llm"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [],
+      "config_schema": {
+        "properties": {
+          "max_tokens": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 32000,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Tokens"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Defaults to the configured model",
+            "title": "Model"
+          },
+          "system": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Instructions the model follows",
+            "title": "System"
+          },
+          "temperature": {
+            "default": 0.7,
+            "maximum": 2,
+            "minimum": 0,
+            "title": "Temperature",
+            "type": "number"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Send a prompt to a local language model and return its answer as text. Use it for open-ended generation -- drafting, rewriting, answering a question about supplied text. Reach for llm_extract instead when the next block needs specific fields rather than prose.",
+      "domain": null,
+      "input_schema": {
+        "properties": {
+          "prompt": {
+            "minLength": 1,
+            "title": "Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "llm_prompt",
+      "output_schema": {
+        "properties": {
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "model"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": null,
+      "tags": [
+        "llm"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [],
+      "config_schema": {
+        "properties": {
+          "focus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What the summary should pay attention to",
+            "title": "Focus"
+          },
+          "max_words": {
+            "default": 200,
+            "maximum": 2000,
+            "minimum": 20,
+            "title": "Max Words",
+            "type": "integer"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model"
+          },
+          "style": {
+            "default": "prose",
+            "enum": [
+              "prose",
+              "bullets"
+            ],
+            "title": "Style",
+            "type": "string"
+          },
+          "temperature": {
+            "default": 0.3,
+            "maximum": 2,
+            "minimum": 0,
+            "title": "Temperature",
+            "type": "number"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Condense long text into a short summary. Use it when a downstream block needs the gist of a large document rather than its full text -- for example before feeding many pages into one comparison step.",
+      "domain": null,
+      "input_schema": {
+        "properties": {
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "llm_summarize",
+      "output_schema": {
+        "properties": {
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "truncated_input": {
+            "description": "True when the source was too long and was cut before summarising",
+            "title": "Truncated Input",
+            "type": "boolean"
+          },
+          "word_count": {
+            "title": "Word Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "summary",
+          "word_count",
+          "truncated_input"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": null,
+      "tags": [
+        "llm"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "pim",
+        "product feed",
+        "supplier feed",
+        "shopify"
+      ],
+      "config_schema": {
+        "properties": {
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "object"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Turn a messy supplier product record into consistent catalogue fields -- title, brand, attributes, units. Use it when importing a feed whose shape you do not control. Values are only taken from the source, never invented.",
+      "domain": "ecommerce",
+      "input_schema": {
+        "properties": {
+          "raw": {
+            "additionalProperties": true,
+            "description": "The supplier's record, whatever shape it is in",
+            "title": "Raw",
+            "type": "object"
+          }
+        },
+        "required": [
+          "raw"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "normalize_product",
+      "output_schema": {
+        "properties": {
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "normalized": {
+            "additionalProperties": true,
+            "title": "Normalized",
+            "type": "object",
+            "x-bundle": true
+          }
+        },
+        "required": [
+          "normalized",
+          "missing"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "catalog",
+      "tags": [
+        "ecommerce",
+        "catalogue",
+        "llm"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "route optimisation",
+        "route optimization",
+        "tsp",
+        "stop sequence",
+        "last mile"
+      ],
+      "config_schema": {
+        "properties": {
+          "improve": {
+            "default": true,
+            "description": "Run the 2-opt improvement pass",
+            "title": "Improve",
+            "type": "boolean"
+          },
+          "max_stops": {
+            "default": 60,
+            "description": "Guards against a quadratic blow-up on a laptop",
+            "maximum": 200,
+            "minimum": 2,
+            "title": "Max Stops",
+            "type": "integer"
+          },
+          "round_trip": {
+            "default": true,
+            "description": "Return to the first stop at the end",
+            "title": "Round Trip",
+            "type": "boolean"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Put a list of stops into a short driving order, starting and optionally ending where you say. Use it to sequence a delivery round. The result is a good order, not a provably optimal one -- present it to a dispatcher as a proposal.",
+      "domain": "logistics",
+      "input_schema": {
+        "$defs": {
+          "Stop": {
+            "properties": {
+              "id": {
+                "default": "",
+                "title": "Id",
+                "type": "string"
+              },
+              "label": {
+                "default": "",
+                "title": "Label",
+                "type": "string"
+              },
+              "lat": {
+                "maximum": 90,
+                "minimum": -90,
+                "title": "Lat",
+                "type": "number"
+              },
+              "lon": {
+                "maximum": 180,
+                "minimum": -180,
+                "title": "Lon",
+                "type": "number"
+              }
+            },
+            "required": [
+              "lat",
+              "lon"
+            ],
+            "title": "Stop",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "stops": {
+            "description": "The first is the start",
+            "items": {
+              "$ref": "#/$defs/Stop"
+            },
+            "minItems": 2,
+            "title": "Stops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "stops"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "optimize_stop_order",
+      "output_schema": {
+        "properties": {
+          "distance_km": {
+            "title": "Distance Km",
+            "type": "number"
+          },
+          "improvement_percent": {
+            "title": "Improvement Percent",
+            "type": "number"
+          },
+          "naive_distance_km": {
+            "description": "Distance in the order given",
+            "title": "Naive Distance Km",
+            "type": "number"
+          },
+          "note": {
+            "default": "A good order, not a proven optimum, and based on straight-line distance. Treat it as a proposal a dispatcher can adjust.",
+            "title": "Note",
+            "type": "string"
+          },
+          "order": {
+            "description": "Stop ids or labels, in visiting order",
+            "items": {
+              "type": "string"
+            },
+            "title": "Order",
+            "type": "array"
+          },
+          "stops": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Stops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "order",
+          "stops",
+          "distance_km",
+          "naive_distance_km",
+          "improvement_percent"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "routing",
+      "tags": [
+        "logistics",
+        "routing",
+        "optimisation"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "hl7",
+        "adt",
+        "oru",
+        "orm",
+        "mirth",
+        "interface engine"
+      ],
+      "config_schema": {
+        "properties": {
+          "include_raw_segments": {
+            "default": true,
+            "description": "Keep every segment, not just the summarised ones",
+            "title": "Include Raw Segments",
+            "type": "boolean"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Break an HL7 v2 message into its segments and fields, and pull out the common patient and visit details. Use it as the first step when a workflow receives ADT, ORU or ORM messages from a hospital interface.",
+      "domain": "healthcare",
+      "input_schema": {
+        "properties": {
+          "message": {
+            "description": "A raw HL7 v2 message",
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "parse_hl7_v2",
+      "output_schema": {
+        "properties": {
+          "control_id": {
+            "default": "",
+            "title": "Control Id",
+            "type": "string"
+          },
+          "message_type": {
+            "default": "",
+            "title": "Message Type",
+            "type": "string"
+          },
+          "patient": {
+            "additionalProperties": true,
+            "title": "Patient",
+            "type": "object",
+            "x-bundle": true
+          },
+          "segment_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Segment Types",
+            "type": "array"
+          },
+          "segments": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "sending_facility": {
+            "default": "",
+            "title": "Sending Facility",
+            "type": "string"
+          }
+        },
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "clinical",
+      "tags": [
+        "healthcare",
+        "integration",
+        "parsing"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "adyen",
+        "cashfree",
+        "india payments",
+        "payment intent",
+        "paytm",
+        "phone pe",
+        "phonepe",
+        "razorpay",
+        "stripe",
+        "upi"
+      ],
+      "config_schema": {
+        "properties": {
+          "base_url": {
+            "default": "",
+            "description": "Overrides the profile's base URL, for a private host",
+            "title": "Base Url",
+            "type": "string"
+          },
+          "operation": {
+            "default": "get_payment",
+            "enum": [
+              "create_payment",
+              "get_payment",
+              "capture_payment",
+              "refund",
+              "list_payments"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "provider": {
+            "default": "adyen",
+            "description": "Which service to call",
+            "enum": [
+              "adyen",
+              "cashfree",
+              "paytm",
+              "phonepe",
+              "razorpay",
+              "stripe"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "timeout_s": {
+            "default": 30.0,
+            "exclusiveMinimum": 0,
+            "maximum": 300,
+            "title": "Timeout S",
+            "type": "number"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [
+        "bearer",
+        "basic",
+        "api_key"
+      ],
+      "deprecated": false,
+      "description": "Call a payment gateway to create, check, capture or refund a payment (Adyen, Cashfree, Paytm, PhonePe, Razorpay, Stripe). Use it for any money movement; pick the gateway in config. Always pass an idempotency key in headers -- this node can be retried.",
+      "domain": "fintech",
+      "input_schema": {
+        "properties": {
+          "body": {
+            "default": null,
+            "description": "Sent as a JSON body for writes",
+            "title": "Body"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Extra headers",
+            "title": "Headers",
+            "type": "object"
+          },
+          "id": {
+            "default": "",
+            "description": "Record identifier, for operations that address one",
+            "title": "Id",
+            "type": "string"
+          },
+          "object": {
+            "default": "",
+            "description": "The resource being acted on, e.g. purchaseOrders, workers, products. Required by providers whose paths include one.",
+            "title": "Object",
+            "type": "string"
+          },
+          "path_values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Fills remaining placeholders in a provider's base URL or path, e.g. host, tenant",
+            "title": "Path Values",
+            "type": "object"
+          },
+          "query": {
+            "additionalProperties": true,
+            "description": "Query string values",
+            "title": "Query",
+            "type": "object"
+          }
+        },
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "payment_gateway_request",
+      "output_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "description": "Parsed body when the response is JSON",
+            "title": "Data",
+            "x-bundle": true
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "text": {
+            "default": "",
+            "description": "Raw body, truncated if very large",
+            "title": "Text",
+            "type": "string"
+          },
+          "url": {
+            "description": "What was actually called, with any secrets removed",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "operation",
+          "status",
+          "ok",
+          "url"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "payments",
+      "tags": [
+        "fintech",
+        "payments",
+        "integration"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [],
+      "config_schema": {
+        "properties": {
+          "code": {
+            "description": "Python. `data` holds the input. Assign to `result`, or write a single expression.",
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Run a short Python expression or script over the incoming value. Use it only for logic JMESPath cannot express -- conditionals, arithmetic across fields, string building. The input is available as `data`; set `result` or write a single expression. Try json_transform first.",
+      "domain": null,
+      "input_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "description": "Available inside the code as `data`",
+            "title": "Data"
+          }
+        },
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "python_code",
+      "output_schema": {
+        "properties": {
+          "result": {
+            "default": null,
+            "title": "Result",
+            "x-bundle": true
+          }
+        },
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": null,
+      "tags": [
+        "core",
+        "data",
+        "advanced"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "readability",
+        "reading age",
+        "flesch",
+        "grade level",
+        "lexile",
+        "plain english"
+      ],
+      "config_schema": {
+        "properties": {
+          "target_grade": {
+            "anyOf": [
+              {
+                "maximum": 16,
+                "minimum": 1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "If set, the output says whether the text fits",
+            "title": "Target Grade"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Measure how hard a piece of text is to read, as a US grade level and reading ease. Use it to check material suits its audience before it goes out -- computed from sentence and word length, not judged by a model.",
+      "domain": "edtech",
+      "input_schema": {
+        "properties": {
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "readability_score",
+      "output_schema": {
+        "properties": {
+          "automated_readability_index": {
+            "title": "Automated Readability Index",
+            "type": "number"
+          },
+          "average_sentence_length": {
+            "title": "Average Sentence Length",
+            "type": "number"
+          },
+          "flesch_kincaid_grade": {
+            "description": "US school grade level",
+            "title": "Flesch Kincaid Grade",
+            "type": "number"
+          },
+          "flesch_reading_ease": {
+            "description": "0-100; higher is easier",
+            "title": "Flesch Reading Ease",
+            "type": "number"
+          },
+          "interpretation": {
+            "title": "Interpretation",
+            "type": "string"
+          },
+          "sentences": {
+            "title": "Sentences",
+            "type": "integer"
+          },
+          "suits_target": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Suits Target"
+          },
+          "syllables": {
+            "title": "Syllables",
+            "type": "integer"
+          },
+          "words": {
+            "title": "Words",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "flesch_reading_ease",
+          "flesch_kincaid_grade",
+          "automated_readability_index",
+          "words",
+          "sentences",
+          "syllables",
+          "average_sentence_length",
+          "interpretation"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "content",
+      "tags": [
+        "edtech",
+        "content",
+        "calculation"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "reconciliation",
+        "bank statement",
+        "ledger",
+        "quickbooks",
+        "xero",
+        "tally"
+      ],
+      "config_schema": {
+        "properties": {
+          "amount_field": {
+            "default": "amount",
+            "title": "Amount Field",
+            "type": "string"
+          },
+          "amount_tolerance": {
+            "default": 0.0,
+            "description": "Absolute tolerance, for fees and rounding",
+            "minimum": 0,
+            "title": "Amount Tolerance",
+            "type": "number"
+          },
+          "date_field": {
+            "default": "date",
+            "title": "Date Field",
+            "type": "string"
+          },
+          "date_tolerance_days": {
+            "default": 2,
+            "description": "Settlement usually lags the ledger by a day or two",
+            "maximum": 30,
+            "minimum": 0,
+            "title": "Date Tolerance Days",
+            "type": "integer"
+          },
+          "reference_field": {
+            "default": "reference",
+            "description": "Matched exactly first, when both sides have one",
+            "title": "Reference Field",
+            "type": "string"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Match two lists of transactions -- a ledger against a bank feed, say -- and report what matched, what only one side has, and what nearly matched. Use it as the core of any reconciliation; the unmatched remainder is the output that matters.",
+      "domain": "fintech",
+      "input_schema": {
+        "properties": {
+          "left": {
+            "description": "Your records, e.g. the ledger",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Left",
+            "type": "array"
+          },
+          "right": {
+            "description": "The other side, e.g. the bank feed",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Right",
+            "type": "array"
+          }
+        },
+        "required": [
+          "left",
+          "right"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "reconcile_transactions",
+      "output_schema": {
+        "properties": {
+          "matched": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Matched",
+            "type": "array"
+          },
+          "matched_count": {
+            "title": "Matched Count",
+            "type": "integer"
+          },
+          "only_left": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Only Left",
+            "type": "array"
+          },
+          "only_right": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Only Right",
+            "type": "array"
+          },
+          "unmatched_count": {
+            "title": "Unmatched Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "matched",
+          "only_left",
+          "only_right",
+          "matched_count",
+          "unmatched_count"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "accounting",
+      "tags": [
+        "fintech",
+        "accounting",
+        "reconciliation"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "distance",
+        "haversine",
+        "mileage",
+        "km",
+        "geodesic",
+        "great circle"
+      ],
+      "config_schema": {
+        "properties": {
+          "include_matrix": {
+            "default": false,
+            "description": "Every pairwise distance, not just leg by leg",
+            "title": "Include Matrix",
+            "type": "boolean"
+          },
+          "unit": {
+            "default": "km",
+            "pattern": "^(km|mi)$",
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Measure the straight-line distance along a sequence of stops, and between every pair. Use it to size a round, compare options, or sanity-check a route. It is a lower bound on real driving distance, not a substitute for a routing service.",
+      "domain": "logistics",
+      "input_schema": {
+        "$defs": {
+          "Stop": {
+            "properties": {
+              "id": {
+                "default": "",
+                "title": "Id",
+                "type": "string"
+              },
+              "label": {
+                "default": "",
+                "title": "Label",
+                "type": "string"
+              },
+              "lat": {
+                "maximum": 90,
+                "minimum": -90,
+                "title": "Lat",
+                "type": "number"
+              },
+              "lon": {
+                "maximum": 180,
+                "minimum": -180,
+                "title": "Lon",
+                "type": "number"
+              }
+            },
+            "required": [
+              "lat",
+              "lon"
+            ],
+            "title": "Stop",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "stops": {
+            "items": {
+              "$ref": "#/$defs/Stop"
+            },
+            "minItems": 2,
+            "title": "Stops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "stops"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "route_distance",
+      "output_schema": {
+        "properties": {
+          "legs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Legs",
+            "type": "array"
+          },
+          "matrix": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Matrix",
+            "type": "array"
+          },
+          "note": {
+            "default": "Straight-line distance. Real driving distance is typically 20-40% higher.",
+            "title": "Note",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "number"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "total",
+          "unit",
+          "legs"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "routing",
+      "tags": [
+        "logistics",
+        "routing",
+        "calculation"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [],
+      "config_schema": {
+        "additionalProperties": false,
+        "description": "Default for agents that take no config.",
+        "properties": {},
+        "title": "EmptyModel",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Pass a constant or an incoming value straight through, unchanged. Use it at the start of a workflow to hold the run's input parameters in one named place, or in the middle to give an intermediate result a clearer label on the canvas.",
+      "domain": null,
+      "input_schema": {
+        "properties": {
+          "value": {
+            "default": null,
+            "description": "Anything at all; returned untouched",
+            "title": "Value"
+          }
+        },
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "set_value",
+      "output_schema": {
+        "properties": {
+          "value": {
+            "default": null,
+            "description": "Exactly what was passed in",
+            "title": "Value",
+            "x-bundle": true,
+            "x-bundle-from": "value"
+          }
+        },
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": null,
+      "tags": [
+        "core"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "bigcommerce",
+        "shopify",
+        "woo",
+        "woocommerce",
+        "wordpress shop"
+      ],
+      "config_schema": {
+        "properties": {
+          "base_url": {
+            "default": "",
+            "description": "Overrides the profile's base URL, for a private host",
+            "title": "Base Url",
+            "type": "string"
+          },
+          "operation": {
+            "default": "query",
+            "enum": [
+              "query",
+              "get",
+              "create",
+              "update"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "provider": {
+            "default": "bigcommerce",
+            "description": "Which service to call",
+            "enum": [
+              "bigcommerce",
+              "shopify",
+              "woocommerce"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "timeout_s": {
+            "default": 45.0,
+            "exclusiveMinimum": 0,
+            "maximum": 300,
+            "title": "Timeout S",
+            "type": "number"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [
+        "bearer",
+        "basic",
+        "api_key"
+      ],
+      "deprecated": false,
+      "description": "Read or write products, orders and customers on a storefront (BigCommerce, Shopify, WooCommerce). Use it to sync a catalogue, fetch orders, or update stock. Set `object` to the resource you want.",
+      "domain": "ecommerce",
+      "input_schema": {
+        "properties": {
+          "body": {
+            "default": null,
+            "description": "Sent as a JSON body for writes",
+            "title": "Body"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Extra headers",
+            "title": "Headers",
+            "type": "object"
+          },
+          "id": {
+            "default": "",
+            "description": "Record identifier, for operations that address one",
+            "title": "Id",
+            "type": "string"
+          },
+          "object": {
+            "default": "",
+            "description": "The resource being acted on, e.g. purchaseOrders, workers, products. Required by providers whose paths include one.",
+            "title": "Object",
+            "type": "string"
+          },
+          "path_values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Fills remaining placeholders in a provider's base URL or path, e.g. host, tenant",
+            "title": "Path Values",
+            "type": "object"
+          },
+          "query": {
+            "additionalProperties": true,
+            "description": "Query string values",
+            "title": "Query",
+            "type": "object"
+          }
+        },
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "storefront_request",
+      "output_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "description": "Parsed body when the response is JSON",
+            "title": "Data",
+            "x-bundle": true
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "text": {
+            "default": "",
+            "description": "Raw body, truncated if very large",
+            "title": "Text",
+            "type": "string"
+          },
+          "url": {
+            "description": "What was actually called, with any secrets removed",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "operation",
+          "status",
+          "ok",
+          "url"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "catalog",
+      "tags": [
+        "ecommerce",
+        "catalogue",
+        "integration"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "handover",
+        "discharge summary",
+        "sbar"
+      ],
+      "config_schema": {
+        "properties": {
+          "audience": {
+            "default": "a clinician taking over care",
+            "description": "Who the summary is for -- it changes what matters",
+            "title": "Audience",
+            "type": "string"
+          },
+          "max_words": {
+            "default": 200,
+            "maximum": 1000,
+            "minimum": 30,
+            "title": "Max Words",
+            "type": "integer"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Condense a clinical note into a short handover summary, keeping only what the note says. Use it for shift handovers or referral cover letters, where someone needs the gist of a long record.",
+      "domain": "healthcare",
+      "input_schema": {
+        "properties": {
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "summarize_clinical_note",
+      "output_schema": {
+        "properties": {
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "truncated_input": {
+            "title": "Truncated Input",
+            "type": "boolean"
+          },
+          "word_count": {
+            "title": "Word Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "summary",
+          "word_count",
+          "truncated_input"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "clinical",
+      "tags": [
+        "healthcare",
+        "llm"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "card",
+        "visa",
+        "mastercard",
+        "amex",
+        "rupay",
+        "pan"
+      ],
+      "config_schema": {
+        "additionalProperties": false,
+        "description": "Default for agents that take no config.",
+        "properties": {},
+        "title": "EmptyModel",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Check a card number's Luhn checksum and identify its network, returning only a masked form. Use it to reject a mistyped card before it reaches a payment processor. It never returns the number it was given.",
+      "domain": "fintech",
+      "input_schema": {
+        "properties": {
+          "expiry_month": {
+            "anyOf": [
+              {
+                "maximum": 12,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expiry Month"
+          },
+          "expiry_year": {
+            "anyOf": [
+              {
+                "maximum": 2100,
+                "minimum": 2000,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expiry Year"
+          },
+          "number": {
+            "description": "Digits, spaces or dashes",
+            "minLength": 1,
+            "title": "Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "validate_card",
+      "output_schema": {
+        "properties": {
+          "expired": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only set when an expiry was given",
+            "title": "Expired"
+          },
+          "masked": {
+            "default": "",
+            "description": "Last four digits only",
+            "title": "Masked",
+            "type": "string"
+          },
+          "network": {
+            "default": "",
+            "description": "visa, mastercard, amex, ...",
+            "title": "Network",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "payments",
+      "tags": [
+        "fintech",
+        "payments",
+        "validation"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "iban",
+        "sepa",
+        "bank account",
+        "sort code"
+      ],
+      "config_schema": {
+        "additionalProperties": false,
+        "description": "Default for agents that take no config.",
+        "properties": {},
+        "title": "EmptyModel",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Check an IBAN's country, length and mod-97 checksum, and return it formatted and masked. Use it before submitting a transfer, so a mistyped account is caught locally instead of becoming a failed or misdirected payment.",
+      "domain": "fintech",
+      "input_schema": {
+        "properties": {
+          "iban": {
+            "description": "With or without spaces",
+            "minLength": 1,
+            "title": "Iban",
+            "type": "string"
+          }
+        },
+        "required": [
+          "iban"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "validate_iban",
+      "output_schema": {
+        "properties": {
+          "country": {
+            "default": "",
+            "title": "Country",
+            "type": "string"
+          },
+          "formatted": {
+            "default": "",
+            "description": "Grouped in fours, when valid",
+            "title": "Formatted",
+            "type": "string"
+          },
+          "masked": {
+            "default": "",
+            "description": "Only the last four characters are shown",
+            "title": "Masked",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "description": "Why it failed, when it did",
+            "title": "Reason",
+            "type": "string"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "payments",
+      "tags": [
+        "fintech",
+        "payments",
+        "validation"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [
+        "npi",
+        "provider id",
+        "clinician id"
+      ],
+      "config_schema": {
+        "additionalProperties": false,
+        "description": "Default for agents that take no config.",
+        "properties": {},
+        "title": "EmptyModel",
+        "type": "object"
+      },
+      "credential_types": [],
+      "deprecated": false,
+      "description": "Check a US National Provider Identifier's format and Luhn checksum. Use it when a workflow receives a provider id, to catch a transcription error before it is written to a record or used in a claim.",
+      "domain": "healthcare",
+      "input_schema": {
+        "properties": {
+          "npi": {
+            "minLength": 1,
+            "title": "Npi",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npi"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "validate_npi",
+      "output_schema": {
+        "properties": {
+          "npi": {
+            "default": "",
+            "title": "Npi",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": "clinical",
+      "tags": [
+        "healthcare",
+        "validation"
+      ],
+      "version": "1.0"
+    },
+    {
+      "aliases": [],
+      "config_schema": {
+        "properties": {
+          "max_results": {
+            "default": 5,
+            "maximum": 25,
+            "minimum": 1,
+            "title": "Max Results",
+            "type": "integer"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "tavily | brave | serper | google_cse | searxng | duckduckgo",
+            "title": "Provider"
+          }
+        },
+        "title": "Config",
+        "type": "object"
+      },
+      "credential_types": [
+        "api_key"
+      ],
+      "deprecated": false,
+      "description": "Search the web and return ranked results with titles, URLs and snippets. Use it to find sources for a question the workflow cannot answer from its own inputs. Follow it with fetch_page when the results carry no page text.",
+      "domain": null,
+      "input_schema": {
+        "properties": {
+          "query": {
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "Input",
+        "type": "object"
+      },
+      "name": "web_search",
+      "output_schema": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "has_content": {
+            "description": "True when the results include real page text. When false, the snippets are all anyone has read -- fetch the pages before reasoning over them.",
+            "title": "Has Content",
+            "type": "boolean"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results",
+          "count",
+          "provider",
+          "has_content"
+        ],
+        "title": "Output",
+        "type": "object"
+      },
+      "subdomain": null,
+      "tags": [
+        "web"
+      ],
+      "version": "1.0"
+    }
+  ],
+  "domains": [
+    {
+      "description": "Online storefronts, inventory tracking and point-of-sale systems.",
+      "label": "E-Commerce & Retail",
+      "name": "ecommerce",
+      "prompt": "Retail workflows are mostly about keeping several systems agreeing with each\nother, and the failures are usually about ordering and staleness.\n\n**Never let a model calculate a price.** Discounts, tax, shipping and totals are\narithmetic with rules attached. Compute them with an agent that does arithmetic;\nuse a model for describing products, not for pricing them.\n\n**Stock is a moving number.** A check and the action that depends on it are two\ndifferent moments. Plan for the gap: re-check close to the write, prefer a\nreservation over a read-then-write, and treat \"available\" as a claim with a\ntimestamp rather than a fact.\n\n**Oversell is the expensive failure.** When a workflow can either reject an order\nor oversell, plan it to reject. Recovering from a rejection is a message;\nrecovering from an oversell is a refund, an apology and a lost customer.\n\n**Currency and tax are jurisdictional.** A total is only meaningful with its\ncurrency and the tax rules that produced it. Carry both.\n\n**Generated product copy is a draft.** Descriptions, titles and category\nassignments produced by a model should be marked as proposed unless the workflow\nexplicitly says otherwise -- claims about materials, compatibility or safety that\nnobody checked will end up on a product page.\n\nTypical shapes: catalogue enrichment (fetch supplier data, normalise, categorise,\nwrite copy, propose), order processing (validate, price, reserve stock, confirm),\nand monitoring (poll, compare, flag anomalies). Enrichment parallelises well\nacross products; order processing should not.\n",
+      "subdomains": [
+        {
+          "covers": [
+            "shopify",
+            "woocommerce",
+            "magento",
+            "bigcommerce",
+            "salesforce commerce",
+            "product feed",
+            "pim",
+            "sku",
+            "catalogue",
+            "catalog",
+            "listing",
+            "merchandising"
+          ],
+          "description": "Product data, enrichment, categorisation and copy.",
+          "label": "Catalogue & Merchandising",
+          "name": "catalog",
+          "prompt": "Enrichment parallelises well: one product per iteration, with capped concurrency.\n\nGenerated copy and categories are drafts. Never let a workflow publish a claim\nabout materials, compatibility or safety that nobody checked.\n\nNormalise from the source only. Guessing a brand from a product name is how a\ncatalogue fills with confident errors.\n"
+        },
+        {
+          "covers": [
+            "cart",
+            "checkout",
+            "order",
+            "pos",
+            "point of sale",
+            "inventory",
+            "stock",
+            "fulfilment",
+            "fulfillment",
+            "oversell",
+            "allocation",
+            "tax",
+            "discount"
+          ],
+          "description": "Carts, pricing, stock allocation and order processing.",
+          "label": "Orders & Fulfilment",
+          "name": "orders",
+          "prompt": "Never let a model compute a total. Prices, discounts, tax and shipping are\narithmetic with rules, and the order those rules apply in changes the answer.\n\nStock is a moving number: a check and the write that depends on it are different\nmoments. Re-check close to the write, and prefer rejecting to overselling.\n\nDo not parallelise steps that touch the same stock.\n"
+        }
+      ]
+    },
+    {
+      "description": "Digital classrooms, student information systems and e-learning.",
+      "label": "EdTech",
+      "name": "edtech",
+      "prompt": "Education workflows act on people, usually young ones, and usually without them\nin the room. That shapes what should be automated.\n\n**Grading is a proposal, not a verdict.** Objective marking against a key can be\nfinal. Anything a model graded should be presented to a teacher as a suggested\nscore with its reasoning, and the plan should say so. A student cannot appeal a\nnumber nobody can explain.\n\n**Always require a rubric.** A model asked to grade without explicit criteria\ngrades on fluency, which systematically favours students who already write well.\nIf a request has no rubric, ask for one rather than inventing it.\n\n**Flagging a student is not a conclusion.** At-risk detection identifies who a\nteacher should look at, not who is failing. Plan it to output a list with the\nsignals that produced it, never a label attached to a record.\n\n**Do not send student work or records to an external service** unless the request\nexplicitly says that is acceptable. Prefer local models for anything touching\nidentifiable student data.\n\n**Generated teaching material needs a review step.** Quiz questions, explanations\nand feedback produced by a model will occasionally be wrong, and wrong in a\nclassroom is expensive. Plan the workflow so a teacher sees it first.\n\n**Feedback should reference the work.** Personalised feedback that could apply to\nany student is worse than none -- it teaches students the system is not reading\nwhat they wrote.\n\nCommon shapes: assessment (collect, grade objectively, grade open responses\nagainst a rubric, aggregate for review), content generation (source material in,\nquestions out, teacher approves), and monitoring (attendance and scores in,\nflagged list out).\n",
+      "subdomains": [
+        {
+          "covers": [
+            "quiz",
+            "exam",
+            "grading",
+            "marking",
+            "rubric",
+            "assessment",
+            "gradebook",
+            "canvas",
+            "moodle",
+            "blackboard",
+            "google classroom",
+            "submission"
+          ],
+          "description": "Marking, rubrics, feedback and progress signals.",
+          "label": "Assessment & Grading",
+          "name": "assessment",
+          "prompt": "Objective marking against a key can be final. Anything a model graded is a\nsuggestion for a teacher, with its reasoning attached.\n\nAlways require an explicit rubric. Grading without one rewards fluent writing,\nwhich is a bias rather than an assessment.\n\nFlagging an at-risk student identifies who a teacher should look at. It is never\na label to write to a record.\n"
+        },
+        {
+          "covers": [
+            "curriculum",
+            "lesson plan",
+            "question bank",
+            "readability",
+            "standards",
+            "learning objective",
+            "scorm",
+            "lms",
+            "course",
+            "worksheet"
+          ],
+          "description": "Generating and analysing teaching material.",
+          "label": "Learning Content",
+          "name": "content",
+          "prompt": "Generated teaching material needs a review step before it reaches students. Wrong\nin a classroom is expensive and hard to undo.\n\nGenerate from supplied source material, not from recall. A question bank built\nfrom a model's memory of a subject will contain confident errors.\n\nMatch content to the reading age of its audience, and check rather than assume.\n"
+        }
+      ]
+    },
+    {
+      "description": "Finance, procurement, HR and workforce systems of record.",
+      "label": "ERP & Enterprise Systems",
+      "name": "erp",
+      "prompt": "ERP work is nearly always the same handful of moves against a system that is\nstrict about them.\n\n**Read before you write, and write one field.** These objects are validated\nserver-side and often have dozens of required fields you did not set. Fetch the\nrecord, change what needs changing, send it back.\n\n**Every write needs a business key.** An ERP will create a second purchase order\nwithout complaining if a retry loses the first response. Carry a reference you\ncan search on to check before creating.\n\n**Submit for approval; never approve.** Approval chains are the control that\nmakes the system trustworthy. A workflow that routes around them removes the\nreason anyone trusts the data.\n\n**Effective dates are not metadata.** In HR especially, a record is true as of a\ndate. A query without one returns something, and that something is often wrong.\n\n**Expect no agent named after your system.** The blocks here are operations --\nquery, read, create, update, submit -- with the system chosen by configuration.\nIf a request names a product, find the operation it needs and set the provider.\n",
+      "subdomains": [
+        {
+          "covers": [
+            "oracle",
+            "oracle fusion",
+            "oracle ebs",
+            "sap",
+            "s/4hana",
+            "netsuite",
+            "dynamics",
+            "dynamics 365",
+            "odoo",
+            "infor",
+            "epicor",
+            "purchase order",
+            "requisition",
+            "general ledger",
+            "cost center",
+            "supplier",
+            "vendor master"
+          ],
+          "description": "Finance, procurement and supply chain objects in an ERP.",
+          "label": "ERP Core",
+          "name": "core",
+          "prompt": "ERP objects are strongly typed and validated on the server. Read the object,\nchange one field, write it back. Never construct a full record from scratch.\n\nEvery write needs a business key you can search on afterwards. An ERP will\nhappily create a duplicate purchase order if a retry loses the response.\n\nApproval chains exist for a reason. A workflow submits for approval; it does not\napprove.\n"
+        },
+        {
+          "covers": [
+            "workday",
+            "successfactors",
+            "bamboohr",
+            "darwinbox",
+            "peoplesoft",
+            "zoho people",
+            "keka",
+            "hris",
+            "hcm",
+            "employee",
+            "worker",
+            "org chart",
+            "absence",
+            "payroll",
+            "onboarding",
+            "time off"
+          ],
+          "description": "Workers, org structure, absence and payroll data.",
+          "label": "HR & Workforce",
+          "name": "hr",
+          "prompt": "Worker data is personal data. Fetch the narrowest set of fields a step needs, and\ndo not send it to an external service unless the request says that is acceptable.\n\nHR systems are effective-dated: a record is true as of a date, not in general.\nCarry the effective date through the workflow or the answer means nothing.\n\nNever automate an outcome that affects someone's employment or pay. Produce the\ndata and the proposed change; a person decides.\n"
+        }
+      ]
+    },
+    {
+      "description": "Payments, digital banking, accounting and trading workflows.",
+      "label": "Fintech & Banking",
+      "name": "fintech",
+      "prompt": "Money workflows have obligations that other workflows do not. When you plan one:\n\n**Never move money twice.** Any step that initiates a payment, transfer or charge\nmust carry an idempotency key derived from something stable in the source data --\nan invoice id, a transaction reference -- not a timestamp or a random value. A\nretry that creates a second payment is the worst failure mode in this domain, and\nretries are automatic here.\n\n**Do not compute money with floating point.** Amounts are integer minor units\n(pence, cents) or decimal strings. If a workflow needs arithmetic on amounts, use\nan agent that does it, not a generic transform.\n\n**Currency is part of an amount, never separate from it.** Two amounts cannot be\ncompared, summed or reconciled without agreeing on currency first.\n\n**Validate before you transmit.** Account identifiers, card numbers and routing\ncodes have published checksums. Checking one costs nothing and catches a typo\nbefore it becomes a failed or misdirected payment.\n\n**Never put card numbers, full account numbers or credentials in a workflow's\ndata.** Validation agents here return a verdict and a masked form, never the\ninput echoed back. If a workflow needs to carry an instrument between steps, it\ncarries a token or a reference.\n\n**Anything automated that affects a customer's money should be reviewable.** For\nflows that release funds, close accounts, or act on fraud signals, prefer\nproducing a decision plus its reasoning for a person to approve over acting\ndirectly -- and say so in the plan when you do.\n\nReconciliation, categorisation and anomaly detection are the common shapes here.\nThey are usually: pull two sources, normalise both, match, then report what did\nnot match -- and the unmatched remainder is the actual output, not an error.\n",
+      "subdomains": [
+        {
+          "covers": [
+            "quickbooks",
+            "xero",
+            "tally",
+            "zoho books",
+            "sage",
+            "ledger",
+            "journal",
+            "bank statement",
+            "reconciliation",
+            "invoice",
+            "expense",
+            "gst",
+            "vat"
+          ],
+          "description": "Bookkeeping, ledgers, reconciliation and categorisation.",
+          "label": "Accounting & Reconciliation",
+          "name": "accounting",
+          "prompt": "The output of a reconciliation is the unmatched remainder, not the matches. Plan\nthe flow so what did not match is what a person receives.\n\nStatement lines and ledger rows rarely share a reference, so matching usually\nfalls back to amount and date within a tolerance. Settlement lags posting.\n\nA category is a suggestion until someone accepts it. Keep the confidence and the\nreasoning next to it.\n"
+        },
+        {
+          "covers": [
+            "loan",
+            "emi",
+            "mortgage",
+            "amortization",
+            "amortisation",
+            "interest",
+            "repayment",
+            "principal",
+            "apr",
+            "credit line",
+            "installment"
+          ],
+          "description": "Loan pricing, schedules and repayment arithmetic.",
+          "label": "Lending & Credit",
+          "name": "lending",
+          "prompt": "Repayment arithmetic is deterministic. Never let a model produce a figure a\nborrower will be held to.\n\nRounding accumulates across a term. The final instalment absorbs the difference\nso the balance lands exactly on zero; say so if a statement shows it.\n\nNothing here decides whether to lend. Eligibility and pricing belong with a\nperson and a policy, not in a workflow.\n"
+        },
+        {
+          "covers": [
+            "upi",
+            "phonepe",
+            "google pay",
+            "gpay",
+            "paytm",
+            "razorpay",
+            "stripe",
+            "adyen",
+            "cashfree",
+            "payu",
+            "square",
+            "card",
+            "iban",
+            "sepa",
+            "ach",
+            "swift",
+            "wire",
+            "refund",
+            "chargeback",
+            "payout",
+            "settlement"
+          ],
+          "description": "Taking payments, moving money, and validating the instruments involved.",
+          "label": "Payments & Transfers",
+          "name": "payments",
+          "prompt": "Payment steps are the ones that must not run twice. Give every capture, refund or\npayout an idempotency key built from something stable in the source data.\n\nValidate the instrument locally before sending it anywhere. A checksum costs\nnothing and catches the typo that would otherwise become a failed payment.\n\nGateways differ in wording, not in shape: create an intent, confirm it, poll or\nreceive a webhook, then reconcile. Plan that shape and fill in the provider.\n"
+        },
+        {
+          "covers": [
+            "fraud",
+            "aml",
+            "kyc",
+            "sanctions",
+            "anomaly",
+            "velocity",
+            "monitoring",
+            "suspicious",
+            "alert",
+            "risk score"
+          ],
+          "description": "Transaction monitoring, anomaly detection and review queues.",
+          "label": "Risk & Monitoring",
+          "name": "risk",
+          "prompt": "Detection produces a review queue, never a block. Plan flows that flag and\nexplain; leave the decision to freeze or reject with a person.\n\nEvery flag needs its reason attached. A score alone cannot be reviewed, appealed\nor tuned.\n\nThresholds need a baseline. Without enough history, say which rules were skipped\nrather than reporting a clean result that only means \"not enough data\".\n"
+        }
+      ]
+    },
+    {
+      "description": "Electronic health records, telemedicine and patient management.",
+      "label": "Healthcare & HealthTech",
+      "name": "healthcare",
+      "prompt": "Clinical workflows carry obligations that make some ordinary patterns unsafe.\n\n**Never infer a clinical fact the source did not state.** Extraction and\nsummarisation steps must be instructed to leave a field empty rather than fill it\nwith something plausible. A blank allergy field is a gap someone can notice; a\nfabricated one is a hazard that looks like data.\n\n**Do not plan workflows that diagnose, triage, or recommend treatment.** No agent\nhere does that, and composing generic language-model blocks to do it anyway is\nworse -- it produces a clinical-sounding output with nothing behind it. If a\nrequest needs clinical judgement, plan the workflow to gather and present the\ninformation, and say plainly in the plan that the decision stays with a clinician.\n\n**De-identify before anything leaves the clinical system.** If a workflow sends\npatient text to an external service, or to a general-purpose summariser, put a\nde-identification step in front of it. This includes obvious identifiers and the\nones people forget: dates of birth, record numbers, addresses, phone numbers,\nand identifying detail inside free text.\n\n**Minimise what each step receives.** A step that only needs a medication list\nshould not be handed the whole record. Narrow the data as early as possible in\nthe graph.\n\n**Preserve provenance.** A summary or extraction should carry which document it\ncame from. When someone later questions a value, the workflow must be able to\nanswer where it came from.\n\nThe common shapes are: ingest a message or document, parse its structure, extract\nnamed fields, de-identify, then route or store. Read paths are safe to automate;\nanything that writes to a patient record should produce a proposed change for\nreview rather than applying it.\n",
+      "subdomains": [
+        {
+          "covers": [
+            "icd",
+            "icd-10",
+            "cpt",
+            "hcpcs",
+            "drg",
+            "claim",
+            "edi",
+            "837",
+            "835",
+            "prior authorization",
+            "eligibility",
+            "payer",
+            "remittance",
+            "denial"
+          ],
+          "description": "Coding, eligibility, claims and remittance.",
+          "label": "Claims & Billing",
+          "name": "claims",
+          "prompt": "Codes are looked up, never generated. A model producing a plausible ICD-10 code\nis a billing error waiting to happen, and coding errors carry legal weight.\n\nDenial handling is the common flow: read the remittance, group by reason, route.\nThe grouping is useful automation; the appeal is not.\n\nNever plan a workflow that submits a claim without a review step.\n"
+        },
+        {
+          "covers": [
+            "ehr",
+            "emr",
+            "epic",
+            "cerner",
+            "meditech",
+            "athenahealth",
+            "allscripts",
+            "hl7",
+            "fhir",
+            "adt",
+            "oru",
+            "discharge summary",
+            "referral",
+            "clinical note",
+            "patient record",
+            "hospital"
+          ],
+          "description": "Clinical documents, messages and record extraction.",
+          "label": "Clinical Records",
+          "name": "clinical",
+          "prompt": "Extract, do not infer. A field the document does not state must come back empty.\n\nDe-identify before anything leaves the clinical system, including before a\ngeneral-purpose summariser sees it.\n\nReading is safe to automate. Writing to a patient record should produce a\nproposed change for review, not an applied one.\n"
+        },
+        {
+          "covers": [
+            "rxnorm",
+            "ndc",
+            "snomed",
+            "prescription",
+            "medication",
+            "drug",
+            "dosage",
+            "formulary",
+            "pharmacy",
+            "meds",
+            "interaction",
+            "openfda"
+          ],
+          "description": "Medication lists, drug references and prescription data.",
+          "label": "Pharmacy & Medication",
+          "name": "pharmacy",
+          "prompt": "Drug references are lookups against a source, never recall. If a workflow needs a\ncode, an interaction or a dose, it queries a reference and carries which one.\n\nNever plan a workflow that decides a dose, substitutes a drug, or judges an\ninteraction. Retrieve and present; that decision belongs to a prescriber or a\npharmacist.\n\nMedication lists are safety-critical. Preserve exactly what the source said,\nincluding strengths and units, rather than normalising them away.\n"
+        }
+      ]
+    },
+    {
+      "description": "Fleet tracking, warehouse management and shipping optimisation.",
+      "label": "Logistics & Supply Chain",
+      "name": "logistics",
+      "prompt": "Logistics workflows are mostly geography, timing and thresholds.\n\n**Never ask a model for a distance, a duration or a coordinate.** It will produce\na confident number that is wrong. Geocode addresses with a geocoder and compute\ndistances with a distance agent.\n\n**Straight-line distance is not travel distance.** Haversine is a fast lower\nbound, fine for clustering stops or sanity-checking. Anything that becomes a\ncustomer promise needs real routing.\n\n**Route optimisation is approximate, and should say so.** The tour these agents\nproduce is good, not optimal, and the plan should present it as a proposal a\ndispatcher can adjust rather than as an answer.\n\n**An ETA without a confidence is a promise you did not mean to make.** Prefer\ncarrying the assumptions -- average speed, service time per stop, whether traffic\nwas considered -- alongside the number.\n\n**Reorder decisions depend on lead time variance, not just the average.** A\nsupplier averaging seven days but occasionally taking twenty needs safety stock\nsized for the twenty. Workflows that only look at averages will stock out.\n\n**Poll carrier APIs on a schedule, not per item.** Tracking a hundred shipments\nmeans one batched pass, not a hundred parallel calls -- carrier APIs rate-limit\nhard and the workflow will look broken when it is just throttled.\n\nCommon shapes: plan a route (fetch stops, geocode, order them, estimate),\nmonitor shipments (poll, compare to expectation, flag exceptions), and manage\ninventory (read levels, compute reorder points, propose orders).\n",
+      "subdomains": [
+        {
+          "covers": [
+            "warehouse",
+            "wms",
+            "reorder",
+            "safety stock",
+            "lead time",
+            "stockout",
+            "replenishment",
+            "cycle count",
+            "eoq",
+            "putaway"
+          ],
+          "description": "Stock levels, reorder points and safety stock.",
+          "label": "Warehouse & Inventory",
+          "name": "inventory",
+          "prompt": "Reorder decisions depend on lead time variance, not the average. A supplier\naveraging seven days but occasionally taking twenty needs stock sized for twenty.\n\nProduce proposed purchase orders for approval rather than placing them.\n\nA stock figure is true as of a moment. Carry the timestamp with the number.\n"
+        },
+        {
+          "covers": [
+            "route",
+            "fleet",
+            "dispatch",
+            "geocode",
+            "waypoint",
+            "last mile",
+            "tsp",
+            "eta",
+            "driver",
+            "vehicle",
+            "delivery route"
+          ],
+          "description": "Geocoding, distance, stop sequencing and ETAs.",
+          "label": "Routing & Fleet",
+          "name": "routing",
+          "prompt": "Never ask a model for a distance, a duration or a coordinate. Geocode with a\ngeocoder; compute with a distance agent.\n\nStraight-line distance is a lower bound, fine for sequencing and sanity checks.\nAnything that becomes a customer promise needs real routing.\n\nThe tour produced here is good, not optimal. Present it as a proposal a\ndispatcher can adjust.\n"
+        },
+        {
+          "covers": [
+            "fedex",
+            "ups",
+            "dhl",
+            "usps",
+            "royal mail",
+            "delhivery",
+            "bluedart",
+            "dtdc",
+            "ekart",
+            "shiprocket",
+            "aftership",
+            "tracking",
+            "awb",
+            "waybill",
+            "manifest",
+            "carrier",
+            "parcel"
+          ],
+          "description": "Carrier integration, tracking and exception handling.",
+          "label": "Shipping & Tracking",
+          "name": "shipping",
+          "prompt": "Poll carriers in one batched pass on a schedule, not once per shipment. Carrier\nAPIs rate-limit hard, and a throttled workflow looks broken when it is not.\n\nCarriers disagree about status vocabulary. Normalise to your own set of states\nearly, and keep the carrier's raw status alongside it.\n\nExceptions are the output worth acting on. Surface what deviated from\nexpectation, rather than reporting everything that is fine.\n"
+        }
+      ]
+    }
+  ],
+  "generated_by": "workflow-executor",
+  "graph_version": "1.0",
+  "manifest_version": "1.0"
+}
