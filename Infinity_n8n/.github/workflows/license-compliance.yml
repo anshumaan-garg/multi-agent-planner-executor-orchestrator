@@ -1,0 +1,41 @@
+
+name: License Compliance
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  license-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run License Scanner
+        run: bash scripts/license_scan.sh
+
+      - name: Upload License Report
+        if: always() && hashFiles('license_report.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: license-compliance-report
+          path: license_report.json
+          retention-days: 30

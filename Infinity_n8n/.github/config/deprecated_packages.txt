@@ -1,0 +1,2 @@
+# Packages you explicitly want to flag for deprecation review.
+# Add package names here when you identify deprecated dependencies.
